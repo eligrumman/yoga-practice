@@ -79,7 +79,8 @@ await page.reload(); await page.waitForSelector('#notes-ui .nt-dock');
 check(true, 'mode persists across reload');
 
 // tap an element: highlighted + note box, original action NOT performed
-const hashBefore = await page.evaluate(() => location.hash);
+await page.waitForSelector('#app a[href^="#/"], #app button', { timeout: 15000 });
+const hashBefore =await page.evaluate(() => location.hash);
 const target = await page.evaluate(() => { const a = document.querySelector('#app a[href^="#/"], #app button'); a.id = a.id || 'e2e-target'; return { id: a.id, href: a.getAttribute('href') }; });
 await page.tap('#' + target.id);
 await page.waitForSelector('.nt-sheet textarea');
