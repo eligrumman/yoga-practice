@@ -715,6 +715,7 @@ for (const l of LANGS) ok(tr('clearFilters', l) !== 'clearFilters', `clear-filte
 await (await import('./figure.test.mjs')).default(ok);
 await (await import('./health.test.mjs')).default(ok);
 await (await import('./tts.test.mjs')).default(ok);
+await (await import('./notes.test.mjs')).default(ok); // owner comment mode: note capture, serialization, issue URL splitting
 await (await import('./narrator.test.mjs')).default(ok); // narrator queue robustness + he id coverage
 // ---- 7-day starter progress
 {

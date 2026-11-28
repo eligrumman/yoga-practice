@@ -9,6 +9,7 @@ import { tr, UI_LANGS, DIR, nPoses, approxMin } from './i18n.js';
 import { Narrator } from './narrator.js';
 import { NARR_LEVELS } from './narration-plan.js';
 import { Player } from './player.js';
+import { initNotes } from './notes.js';
 import { flagsForPose, HEALTH_FLAGS, restPoseFor, swapRest, hiddenPoses } from './health.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -450,5 +451,6 @@ function viewPlayer(id) {
 }
 
 applyLang();
+initNotes();
 attachSpecs(POSES).then(route, (e) => { console.error(e); main.replaceChildren(el('p', { class: 'empty' }, String(e.message || e))); });
 if ('serviceWorker' in navigator && false) navigator.serviceWorker.register('sw.js');

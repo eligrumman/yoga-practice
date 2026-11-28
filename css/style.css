@@ -249,3 +249,5 @@ body.in-player{overflow:hidden}
 #health-row{align-items:center;gap:.6rem;justify-content:space-between;display:flex;flex-wrap:wrap}
 .ltr-num{unicode-bidi:isolate;direction:ltr;display:inline-block}
 .bar-txt,.count{unicode-bidi:isolate}
+/* hidden Owner comment-mode corner (js/notes.js): on pages the brand side (harmless link), in the player the timer-ring side (no control there) */
+#notes-corner{inset-inline-start:0}body.in-player #notes-corner{inset-inline-start:auto;inset-inline-end:0}
