@@ -26,7 +26,7 @@ const CSS = `
 #notes-ui *{box-sizing:border-box}
 #notes-ui>*{pointer-events:auto}
 .nt-dock{position:fixed;inset-inline-start:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:6px;align-items:center}
-body.in-player .nt-dock{bottom:calc(env(safe-area-inset-bottom) + 92px);inset-inline-end:8px}
+body.in-player .nt-dock{bottom:calc(env(safe-area-inset-bottom) + 124px);inset-inline-end:8px}
 .nt-pose{display:none}
 body.in-player .nt-pose{display:block;flex:1;min-height:52px;font-size:1.05rem}
 .nt-btn{min-height:44px;min-width:44px;padding:6px 12px;border-radius:999px;border:2px solid #e8590c;background:#fff8e1;color:#1d1d1d;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}

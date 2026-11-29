@@ -137,7 +137,7 @@ body.in-player{overflow:hidden}
   --bar-h:64px;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .fs-line{position:absolute;inset-inline:0;top:0;height:3px;background:var(--line);z-index:6;border-radius:0}.fs-line .bar-fill{background:var(--brand)}
 .fs-top{display:flex;align-items:center;gap:.6rem;padding:8px 10px 2px;min-height:44px;flex:none}
-.fs-exit{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:.95rem;cursor:pointer;opacity:.75;flex:none;display:grid;place-items:center;padding:0}
+.fs-exit{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:.95rem;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:.4rem}
 .fs-exit:hover,.fs-exit:focus-visible{opacity:1;color:var(--ink);border-color:var(--brand)}
 .fs-title{flex:1;min-width:0;text-align:center;line-height:1.25}
 .fs-title .p-name{margin:0;font-size:clamp(1rem,2.4vw,1.35rem);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -179,23 +179,7 @@ body.in-player{overflow:hidden}
 /* bottom controls: thin bar that hides; tap anywhere shows it; the handle pins it */
 .fs-foot{position:absolute;inset-inline:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);pointer-events:none;z-index:8}
 .fs-foot>*{pointer-events:auto}
-.player.fs .p-ctrl{position:static;display:flex;align-items:center;justify-content:center;gap:.3rem;flex-wrap:nowrap;padding:6px 10px 8px;background:color-mix(in srgb,var(--surface) 94%,transparent);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08);
-  transform:translateY(0);transition:transform .3s,opacity .3s;border-radius:0}
 .player.fs:not(.bar-on):not(.pinned) .p-ctrl{transform:translateY(105%);opacity:0;pointer-events:none}
-.player.fs .p-ctrl .btn{min-height:44px;min-width:44px;padding:.2rem .5rem;font-size:1.15rem;border-radius:12px}
-.player.fs .p-ctrl .btn.txt{font-size:.9rem;font-weight:700}
-.player.fs .p-ctrl .big-btn{min-width:64px;font-size:1.4rem}
-.fs-next{margin-inline-end:auto;border:0;background:transparent;padding:0;gap:.4rem;min-width:0}
-.fs-next .fig.mini{width:64px;border:1px solid var(--line)}.fs-next-txt{display:flex;flex-direction:column;line-height:1.2;font-size:.78rem;min-width:0;max-width:11ch}
-.fs-next-txt .next-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fs-next[hidden]{display:none}
-.fs-handle{display:block;margin:0 auto;width:72px;height:22px;border:0;background:transparent;cursor:pointer;padding:0;position:relative;bottom:0;transition:opacity .3s}
-.fs-grip{display:block;width:40px;height:5px;margin:8px auto;border-radius:99px;background:var(--muted);opacity:.6}
-.fs-handle[aria-pressed=true] .fs-grip{background:var(--brand);opacity:1;width:48px}
-.player.fs:not(.bar-on):not(.pinned) .fs-handle{opacity:.45}
-.player.fs .p-settings{position:static;max-height:46vh;overflow:auto;margin:0 10px 6px;box-shadow:var(--shadow);display:block}.player.fs .p-settings[hidden]{display:none}
-.p-settings .row{max-width:none}.p-settings .row-set{display:flex;flex-direction:column;gap:.3rem;margin:.2rem 0 .5rem}
-.p-settings .row-set .chip{min-height:40px}
-.p-settings input[type=range]{flex:1;max-width:60%;accent-color:var(--brand)}
 /* landscape / wide: figure beside the transcript */
 @media (orientation:landscape) and (min-width:560px){
   .fs-stage{grid-template-rows:none;grid-template-columns:minmax(0,56fr) minmax(0,44fr);gap:14px}
@@ -203,8 +187,6 @@ body.in-player{overflow:hidden}
 }
 @media (max-height:430px){
   .fs-top{min-height:38px;padding-top:4px}.fs-ring,.ring{width:36px;height:36px}
-  .player.fs .p-ctrl{padding:3px 10px 5px}.player.fs .p-ctrl .btn{min-height:38px}
-  .fs-next .fig.mini{width:48px}
 }
 @media (min-width:1000px){
   .fs-stage{gap:28px;padding:0 28px}.fs-top{padding:12px 28px 4px}
@@ -215,13 +197,8 @@ body.in-player{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.ring-fg,.fs-stage,.player.fs .p-ctrl{transition:none!important}}
 .tx-lines{scrollbar-width:none}.tx-lines::-webkit-scrollbar{display:none}
 @media (max-width:480px){
-  .player.fs .p-ctrl{gap:.15rem;padding-inline:6px}
-  .player.fs .p-ctrl .btn{min-width:40px;padding:.2rem .25rem}.player.fs .p-ctrl .big-btn{min-width:54px}
-  .fs-next-txt{display:none}.fs-next .fig.mini{width:44px}
 }
 .fs-ring .count{width:100%;height:100%;left:0;right:0;inset-inline:0;margin:0;font-size:.62rem;white-space:nowrap}
-.player.fs .p-ctrl .fs-next{flex-direction:row;align-items:center;flex:0 1 auto}
-.fs-next-txt{text-align:start}
 /* optional ink style (settings "סגנון ציור" or ?style=ink): hairline warm contour, flat cel tones, calm face.
    Widths are screen pixels (non-scaling stroke); --ink-k thins them on small thumbnails. */
 :root{--ink-line:#7a6354}
@@ -251,3 +228,30 @@ body.in-player{overflow:hidden}
 .bar-txt,.count{unicode-bidi:isolate}
 /* hidden Owner comment-mode corner (js/notes.js): on pages the brand side (harmless link), in the player the timer-ring side (no control there) */
 #notes-corner{inset-inline-start:0}body.in-player #notes-corner{inset-inline-start:auto;inset-inline-end:0}
+
+/* ---------- yoga-mode control bar: Back | Play/Pause | Next | more. Always physically left-to-right (transport convention, as in the Russian course player) ---------- */
+.player.fs .p-ctrl{direction:ltr;position:static;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px 12px;background:color-mix(in srgb,var(--surface) 96%,transparent);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08);transform:translateY(0);transition:transform .3s,opacity .3s;border-radius:0}
+.player.fs:not(.bar-on):not(.pinned) .p-ctrl{transform:translateY(105%);opacity:0;pointer-events:none}
+.p-ctrl .btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.p-ctrl .nav{flex:1 1 0;max-width:150px;min-width:0;min-height:64px;gap:.3rem;padding:0 .4rem;border-radius:18px;font-size:1.05rem;font-weight:700;direction:ltr}
+.p-ctrl .nav svg{width:30px;height:30px;fill:currentColor;flex:none}
+.p-ctrl .nav span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.p-ctrl .play-btn{width:76px;height:76px;min-width:76px;padding:0;border-radius:50%;background:var(--brand);color:var(--brand-ink);border-color:var(--brand);flex:none}
+.p-ctrl .play-btn svg{width:38px;height:38px;fill:currentColor}
+.p-ctrl .more-btn{width:56px;height:56px;min-width:56px;padding:0;border-radius:50%;font-size:1.7rem;line-height:1;color:var(--muted);flex:none;padding-bottom:.25rem}
+@media (max-width:380px){.player.fs .p-ctrl{gap:6px;padding-inline:8px}.p-ctrl .nav{font-size:1rem}.p-ctrl .nav svg{width:26px;height:26px}.p-ctrl .play-btn{width:72px;height:72px;min-width:72px}}
+@media (max-height:430px){.player.fs .p-ctrl{padding:6px 12px 8px}.p-ctrl .nav{min-height:56px}.p-ctrl .play-btn{width:64px;height:64px;min-width:64px}}
+@media (min-width:1000px){.player.fs .p-ctrl{max-width:560px;margin:0 auto 12px;border:1px solid var(--line);border-radius:26px}}
+/* "more" sheet */
+.p-sheet{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42)}
+.p-sheet[hidden]{display:none}
+.p-sheet-in{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow:auto;border-radius:22px 22px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:12px;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;font-size:1.15rem}
+.sheet-close{min-width:48px;min-height:48px;border-radius:50%;padding:0}
+.sheet-acts{display:flex;gap:8px;flex-wrap:wrap}.sheet-acts .btn{flex:1 1 auto;min-height:48px}
+.p-sheet .row{max-width:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:44px}
+.p-sheet .row-set{display:flex;flex-direction:column;gap:.3rem}.p-sheet .row-set .chip{min-height:40px}
+.p-sheet input[type=range]{flex:1;max-width:60%;accent-color:var(--brand)}
+.p-sheet input[type=checkbox]{width:24px;height:24px;accent-color:var(--brand)}
+.p-sheet .view-toggle{position:static;min-height:44px;min-width:64px;font-size:1rem}
+.sheet-exit{min-height:52px;margin-top:4px}

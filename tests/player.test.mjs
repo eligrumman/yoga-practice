@@ -157,4 +157,26 @@ function fakeCtx() {
   store.saveSettings({ manualSide: true }); ok(store.settings.manualSide === true, 'side: setting round-trips'); store.saveSettings({ manualSide: false });
 }
 
+
+// ---- yoga-mode control bar (source-level: layout direction, labels, keyboard, media session; the DOM behaviour is in tools/e2e-controls.mjs)
+{
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/player.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  const { tr } = await import('../js/i18n.js');
+  const want = { navBack: ['הקודם', 'Назад', 'Back'], navNext: ['הבא', 'Далее', 'Next'] };
+  for (const [k, v] of Object.entries(want)) ['he', 'ru', 'en'].forEach((l, i) => ok(tr(k, l) === v[i], `controls: ${k}/${l} = ${v[i]}`));
+  for (const k of ['more', 'viewMode', 'exitSession', 'autoHideBar']) for (const l of ['he', 'ru', 'en']) ok(tr(k, l) && tr(k, l) !== k, `controls: i18n ${k}/${l}`);
+  const bar = /this\.bar = el\('div', \{ class: 'p-ctrl'[^\n]*\n?/.exec(src)?.[0] || '';
+  ok(/this\.btnPrev, this\.btnPause, this\.btnNext, this\.btnSettings\)/.test(bar), 'controls: the main bar is exactly Back, Play/Pause, Next, More');
+  ok(/\.player\.fs \.p-ctrl\{direction:ltr/.test(css), 'controls: the bar is physically left-to-right in rtl too (Back left, Next right, like the Russian course)');
+  ok(/data-act': 'prev', onclick: \(\) => this\.jump\(-1\)/.test(src) && /data-act': 'skip', onclick: \(\) => this\.jump\(1\)/.test(src), 'controls: Back = jump(-1), Next = jump(1)');
+  ok(/ArrowLeft'\) \{ e\.preventDefault\(\); this\.jump\(-1\)/.test(src) && /ArrowRight'\) \{ e\.preventDefault\(\); this\.jump\(1\)/.test(src), 'controls: ArrowLeft = back, ArrowRight = next');
+  ok(/e\.key === ' '/.test(src) && /this\.togglePause\(\)/.test(src), 'controls: space toggles play/pause');
+  ok(['play', 'pause', 'previoustrack', 'nexttrack'].every((a) => src.includes(`'${a}'`)) && /setActionHandler/.test(src), 'controls: Media Session play/pause/prev/next are wired');
+  ok(!/plus10|'restart'|btnHandle|fs-handle/.test(src.split('buildSettings()')[0].split('this.bar = ')[1] || ''), 'controls: no +10 / restart / handle on the main bar');
+  ok(/n < 0\) return this\.restartPose\(\)/.test(src) && !/seconds|> 3/.test(src.slice(src.indexOf('  jump(d) {'), src.indexOf('  finish() {'))), 'controls: Back always means the previous step (no timed restart rule)');
+  for (const m of [/\.p-ctrl \.play-btn\{width:76px;height:76px/, /\.p-ctrl \.nav\{[^}]*min-height:64px/, /\.p-ctrl \.more-btn\{width:56px;height:56px/]) ok(m.test(css), `controls: touch target css ${m.source.slice(0, 40)}`);
+}
+
 console.log(`player tests: ${pass} passed, ${fail} failed`);

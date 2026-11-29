@@ -23,6 +23,7 @@ const el = (tag, attrs = {}, ...kids) => {
   return e;
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
+const ICON = { left: 'M15.4 5 8.4 12l7 7 1.6-1.6L11.6 12 17 6.6z', right: 'M8.6 5 7 6.6 12.4 12 7 17.4 8.6 19l7-7z', play: 'M8 5v14l11-7z', pause: 'M6.5 5h4v14h-4zm7 0h4v14h-4z' };
 
 export class Player {
   constructor(root, { plan, narrator, lang, onExit, onFinish }) {
@@ -47,7 +48,7 @@ export class Player {
     this.svg.setAttribute('class', 'fig big'); this.svg.setAttribute('role', 'img');
     this.fig = new Figure(this.svg); this.anim = new Animator(this.fig);
     const mk = (cls) => { const v = document.createElementNS(SVGNS, 'svg'); v.setAttribute('class', cls); v.setAttribute('aria-hidden', 'true'); return v; };
-    this.nextSvg = mk('fig mini'); this.nextBigSvg = mk('fig fs-nextbig-fig');
+    this.nextBigSvg = mk('fig fs-nextbig-fig');
     this.elCount = el('span', { class: 'count', 'aria-live': 'off' }, '0:00');
     const R = 18, C = 2 * Math.PI * R;
     this.ringC = C;
@@ -66,51 +67,48 @@ export class Player {
     this.btnReady = el('button', { class: 'btn primary ready-side', 'data-act': 'ready-side', type: 'button', hidden: true, onclick: () => this.sideReady() }, T('readySide'));
     this.elReadyLive = el('div', { class: 'sr-only', role: 'status', 'aria-live': 'assertive' });
     this.btnSkipIntro = el('button', { class: 'btn skip-intro', hidden: true, onclick: () => this.skipIntro() }, T('skipIntro'));
-    this.elNextName = el('span', { class: 'next-name' });
     this.elNextBigName = el('div', { class: 'fs-nextbig-name' });
-    this.elNext = el('div', { class: 'next fs-next' }, this.nextSvg, el('span', { class: 'fs-next-txt' }, el('span', { class: 'next-label' }, T('next')), this.elNextName));
     this.elNextBig = el('div', { class: 'fs-nextbig', hidden: true }, el('div', { class: 'next-label' }, T('next')), this.nextBigSvg, this.elNextBigName);
+    this.hasNext = false;
     this.elBar = el('div', { class: 'bar-fill' });
-    this.btnPause = el('button', { class: 'btn big-btn', 'data-act': 'pause', onclick: () => this.togglePause() }, '⏸');
+    // yoga-mode control bar: Back | Play/Pause | Next | more. The row is always physically left-to-right (like the Russian course's player,
+    // and like every transport control: left arrow = back, right arrow = next), whatever the page direction. Labels + arrows, nothing else.
+    const icon = (d) => { const v = document.createElementNS(SVGNS, 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); const pa = document.createElementNS(SVGNS, 'path'); pa.setAttribute('d', d); v.append(pa); return v; };
+    this.icoPlay = icon(ICON.play); this.icoPause = icon(ICON.pause);
+    this.btnPause = el('button', { class: 'btn play-btn', type: 'button', 'data-act': 'pause', onclick: () => this.togglePause() }, this.icoPause, this.icoPlay);
     this.btnPause.setAttribute('aria-label', T('pause')); this.btnPause.title = T('pause');
-    const ib = (act, icon, label, fn, cls = '') => el('button', { class: 'btn icon ' + cls, 'data-act': act, onclick: fn, 'aria-label': label, title: label }, cls === 'txt' ? el('bdi', { dir: 'ltr', class: 'ltr-num' }, icon) : icon);
-    this.btnMute = el('button', { class: 'btn', onclick: () => this.toggleMute() }, '');
+    this.icoPlay.style.display = 'none';
+    this.btnPrev = el('button', { class: 'btn nav nav-prev', type: 'button', 'data-act': 'prev', onclick: () => this.jump(-1), 'aria-label': T('navBack'), title: T('navBack') + ' (←)' }, icon(ICON.left), el('span', {}, T('navBack')));
+    this.btnNext = el('button', { class: 'btn nav nav-next', type: 'button', 'data-act': 'skip', onclick: () => this.jump(1), 'aria-label': T('navNext'), title: T('navNext') + ' (→)' }, el('span', {}, T('navNext')), icon(ICON.right));
+    this.btnMute = el('button', { class: 'btn', type: 'button', onclick: () => this.toggleMute() }, '');
     this.settingsBox = this.buildSettings();
-    this.btnSettings = ib('settings', '⚙', T('settings'), () => { this.settingsBox.hidden = !this.settingsBox.hidden; this.btnSettings.setAttribute('aria-expanded', String(!this.settingsBox.hidden)); this.showBar(); });
-    this.btnSettings.setAttribute('aria-expanded', 'false');
-    this.pinned = !this.st.barAuto; // bar stays visible by default (phones: reachable without a tap); the handle switches to auto-hide
-    this.btnHandle = el('button', { class: 'fs-handle', 'aria-pressed': String(this.pinned), onclick: () => this.handleClick() }, el('span', { class: 'fs-grip' }));
-    this.btnHandle.setAttribute('aria-label', T('pinBar')); this.btnHandle.title = T('pinBar');
-    this.bar = el('div', { class: 'p-ctrl', id: 'p-ctrl' },
-      this.elNext,
-      ib('prev', '⏮', T('prev'), () => this.jump(-1)),
-      ib('restart', '↺', T('restart'), () => this.restartPose()),
-      this.btnPause,
-      ib('plus10', '+10', T('plus10'), () => this.plus10(), 'txt'),
-      ib('skip', '⏭', T('skip'), () => this.jump(1)),
-      this.btnSettings);
+    this.btnSettings = el('button', { class: 'btn more-btn', type: 'button', 'data-act': 'more', 'aria-label': T('more'), title: T('more'), 'aria-expanded': 'false', 'aria-haspopup': 'dialog', onclick: () => this.toggleSheet() }, '⋯');
+    this.pinned = !this.st.barAuto; // bar stays visible by default (phones: reachable without a tap); "hide the bar automatically" is in the sheet
+    this.bar = el('div', { class: 'p-ctrl', id: 'p-ctrl', role: 'group', 'aria-label': this.plan.name }, this.btnPrev, this.btnPause, this.btnNext, this.btnSettings);
     this.pl = el('div', { class: 'player fs bar-on' + (this.pinned ? ' pinned' : '') },
       el('div', { class: 'p-bar fs-line', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': this.plan.name }, this.elBar),
       el('header', { class: 'fs-top' },
-        el('button', { class: 'fs-exit', onclick: () => this.exit(), 'aria-label': T('exit'), title: T('exit') }, '✕'),
+        el('button', { class: 'fs-exit', type: 'button', 'data-act': 'exit', onclick: () => this.exit(), 'aria-label': T('exit'), title: T('exit') }, el('span', { 'aria-hidden': 'true' }, '✕'), el('span', { class: 'fs-exit-t' }, T('exit'))),
         el('div', { class: 'fs-title' }, this.elName, el('div', { class: 'fs-meta' }, this.elSub, ' ', this.elBarTxt)),
         el('div', { class: 'fs-ring' }, ring, this.elCount)),
       this.elNotice, this.btnResume,
       el('div', { class: 'fs-stage' },
-        el('div', { class: 'p-fig' }, this.svg, viewToggle(), this.elSide),
+        el('div', { class: 'p-fig' }, this.svg, this.elSide),
         el('div', { class: 'fs-tx' }, this.elCap, this.btnReady, this.elReadyLive, this.btnSkipIntro, this.elLines, this.elNextBig)),
-      el('div', { class: 'fs-foot' }, this.settingsBox, this.btnHandle, this.bar));
+      el('div', { class: 'fs-foot' }, this.bar), this.settingsBox);
     this.root.append(this.pl);
     this.lineEls = new Map(); this.onEl = null;
     this.reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (window.ResizeObserver) {
-      this._ro = new ResizeObserver(() => this.pl.style.setProperty('--bar-h', (this.bar.offsetHeight + this.btnHandle.offsetHeight) + 'px'));
+      this._ro = new ResizeObserver(() => this.pl.style.setProperty('--bar-h', this.bar.offsetHeight + 'px'));
       this._ro.observe(this.bar);
     }
     // bar auto-hide: any interaction shows it; ~4 s of quiet hides it (never while paused, pinned, or the settings sheet is open)
     this._act = () => this.showBar();
     for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) this.pl.addEventListener(ev, this._act, { passive: true });
     this.pl.addEventListener('focusin', this._act);
+    this._key = (e) => this.onKey(e);
+    document.addEventListener('keydown', this._key); document.addEventListener('keyup', this._key);
     this._vis = () => { if (document.visibilityState === 'visible' && !this.done) this.acquireWake(); };
     document.addEventListener('visibilitychange', this._vis);
     this.nar.onCaption = (t, id) => this.caption(t, id);
@@ -120,6 +118,29 @@ export class Player {
     this.refreshMute();
     this.armHide();
   }
+
+  // ---- keyboard (space = play/pause; arrows are physical like the bar: left = back, right = next) and Media Session (lock screen / headset)
+  onKey(e) {
+    if (this.done || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target, tag = t?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || t?.isContentEditable || t?.closest?.('#notes-ui')) return;
+    if (e.key === 'Escape') { if (this.sheetOpen) { e.preventDefault(); this.toggleSheet(false); } return; }
+    if (this.sheetOpen) return;
+    if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) this.togglePause(); }
+    else if (e.type === 'keydown' && e.key === 'ArrowLeft') { e.preventDefault(); this.jump(-1); }
+    else if (e.type === 'keydown' && e.key === 'ArrowRight') { e.preventDefault(); this.jump(1); }
+  }
+  setupMedia() {
+    const ms = navigator.mediaSession; if (!ms) return;
+    const h = (a, fn) => { try { ms.setActionHandler(a, fn); } catch { /* unsupported action */ } };
+    h('play', () => { if (this.paused) this.togglePause(); }); h('pause', () => { if (!this.paused) this.togglePause(); });
+    h('previoustrack', () => this.jump(-1)); h('nexttrack', () => this.jump(1));
+    this.mediaMeta();
+  }
+  mediaMeta() {
+    try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: this.elName.textContent || this.plan.name, artist: this.plan.name }); } catch { /* none */ }
+  }
+  clearMedia() { try { const ms = navigator.mediaSession; if (!ms) return; for (const a of ['play', 'pause', 'previoustrack', 'nexttrack']) { try { ms.setActionHandler(a, null); } catch { /* none */ } } ms.metadata = null; } catch { /* none */ } }
 
   // ---- bar visibility
   showBar() {
@@ -133,15 +154,16 @@ export class Player {
   }
   hideBar() {
     const a = document.activeElement;
-    if (this.pinned || this.paused || !this.settingsBox.hidden || (a && this.bar.contains(a) && a.matches?.(':focus-visible'))) { this.armHide(); return; }
+    if (this.pinned || this.paused || this.sheetOpen || (a && this.bar.contains(a) && a.matches?.(':focus-visible'))) { this.armHide(); return; }
     this.barOn = false; this.pl.classList.remove('bar-on');
   }
-  handleClick() {
-    if (!this.barOn) return this.showBar();
-    this.pinned = !this.pinned; store.saveSettings({ barAuto: !this.pinned }); this.st = store.settings;
-    this.pl.classList.toggle('pinned', this.pinned); this.btnHandle.setAttribute('aria-pressed', String(this.pinned));
-    this.armHide();
+  get sheetOpen() { return !this.settingsBox.hidden; }
+  toggleSheet(open = !this.sheetOpen) {
+    this.settingsBox.hidden = !open; this.btnSettings.setAttribute('aria-expanded', String(open));
+    if (open) { this.showBar(); try { this.settingsBox.querySelector('.sheet-close').focus({ preventScroll: true }); } catch { /* none */ } }
+    else { this.armHide(); try { this.btnSettings.focus({ preventScroll: true }); } catch { /* none */ } }
   }
+  setPinned(p) { this.pinned = p; store.saveSettings({ barAuto: !p }); this.st = store.settings; this.pl.classList.toggle('pinned', p); this.armHide(); }
   get barOn() { return this._barOn !== false; }
   set barOn(v) { this._barOn = v; }
 
@@ -193,15 +215,27 @@ export class Player {
     const nl = this.st.narrLang || '';
     const mood = normMood(this.st.music);
     const chips = ['none', ...MOODS].map((m) => el('label', { class: 'chip sm' }, el('input', { type: 'radio', name: 'music-mood', value: m, checked: m === mood, onchange: () => this.setMusic(m) }), T('musicMood', m)));
-    return el('div', { class: 'p-settings', hidden: true },
+    const tog = viewToggle();
+    const act = (cls, label, fn) => el('button', { class: 'btn ' + cls, type: 'button', onclick: fn }, label);
+    const inner = el('div', { class: 'p-sheet-in', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('more') },
+      el('div', { class: 'sheet-head' }, el('strong', {}, T('settings')), el('button', { class: 'btn sheet-close', type: 'button', 'aria-label': T('close'), title: T('close'), onclick: () => this.toggleSheet(false) }, '✕')),
+      el('div', { class: 'sheet-acts' },
+        act('', '↺ ' + T('restart'), () => { this.toggleSheet(false); this.restartPose(); }),
+        act('', '+10 ' + T('sec'), () => this.plus10()),
+        act('', '▷ ' + T('replayEntry'), () => this.anim.replay())),
+      el('div', { class: 'row' }, el('span', {}, T('viewMode')), tog),
       el('div', { class: 'row-set' }, el('strong', {}, T('music')), el('div', { class: 'seg-ctl' }, chips)),
       row(T('musicVol'), el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: this.st.musicVol, 'aria-label': T('musicVol'), oninput: (e) => { music.setVolume(+e.target.value); store.saveSettings({ musicVol: +e.target.value }); this.st = store.settings; } })),
       row(T('narrLang'), sel([['', T('sameAsUI')], ['he', 'עברית'], ['ru', 'Русский'], ['en', 'English']], nl, (v) => { store.saveSettings({ narrLang: v }); this.st = store.settings; this.nar.setLang(v || this.lang); if (this.list && !this.done && this.phase === 'hold') this.renderTranscript(this.slot()); })),
       row(T('narration'), sel(NARR_LEVELS.map((d) => [d, T('narrLvl', d)]), this.st.narration, (v) => { store.saveSettings({ narration: v }); this.st = store.settings; })),
       row(T('voiceVol'), el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: this.st.volume, 'aria-label': T('voiceVol'), oninput: (e) => { this.nar.volume = +e.target.value; store.saveSettings({ volume: +e.target.value }); } })),
       el('label', { class: 'row manual-side' }, el('span', {}, T('manualSide')), el('input', { type: 'checkbox', 'data-set': 'manualSide', checked: this.st.manualSide === true, onchange: (e) => { store.saveSettings({ manualSide: e.target.checked }); this.st = store.settings; } })),
-      el('div', { class: 'row' }, this.btnMute, el('label', { class: 'chip sm' }, el('input', { type: 'checkbox', checked: this.st.beep, onchange: (e) => { store.saveSettings({ beep: e.target.checked }); this.st = store.settings; } }), T('beep')),
-        el('button', { class: 'btn', onclick: () => this.anim.replay() }, '▷ ' + T('replayEntry'))));
+      el('label', { class: 'row' }, el('span', {}, T('autoHideBar')), el('input', { type: 'checkbox', 'data-set': 'barAuto', checked: !this.pinned, onchange: (e) => this.setPinned(!e.target.checked) })),
+      el('div', { class: 'row' }, this.btnMute, el('label', { class: 'chip sm' }, el('input', { type: 'checkbox', checked: this.st.beep, onchange: (e) => { store.saveSettings({ beep: e.target.checked }); this.st = store.settings; } }), T('beep'))),
+      el('button', { class: 'btn danger sheet-exit', type: 'button', 'data-act': 'exit-sheet', onclick: () => this.exit() }, '✕ ' + T('exitSession')));
+    const box = el('div', { class: 'p-sheet', hidden: true }, inner);
+    box.addEventListener('click', (e) => { if (e.target === box) this.toggleSheet(false); }); // tap on the dim area closes
+    return box;
   }
   setMusic(m) {
     store.saveSettings({ music: m }); this.st = store.settings;
@@ -217,7 +251,7 @@ export class Player {
   introItems() { return introSeq({ lang: this.nlang, level: this.level, minutes: this.minutes(), intro: this.plan.preset?.intro }); }
 
   start() {
-    this.anim.start();
+    this.anim.start(); this.setupMedia();
     this.acquireWake();
     this.enterFs();
     if (normMood(this.st.music) !== 'none') music.start(this.st.music, this.st.musicVol);
@@ -274,7 +308,7 @@ export class Player {
     this.anim.set(s.pose, lvl, { mirror: s.side === 1, mode: 'once', from: prevFrame });
     this.anim.setPlaying(!this.paused);
     this.svg.setAttribute('aria-label', s.pose[this.lang]);
-    this.renderInfo(s);
+    this.renderInfo(s); this.mediaMeta();
     this.renderNext();
     if (!first) this.beep(880, 0.15);
     // narration for this slot
@@ -308,12 +342,11 @@ export class Player {
   }
   renderNext(from = this.idx) {
     const n = this.list[from + 1];
-    if (!n) { this.elNext.hidden = true; this.elNextBig.hidden = true; return; }
-    this.elNext.hidden = false;
-    renderStatic(this.nextSvg, n.pose, n.level, { mirror: n.side === 1, floor: true });
+    this.hasNext = !!n;
+    if (!n) { this.elNextBig.hidden = true; return; }
     renderStatic(this.nextBigSvg, n.pose, n.level, { mirror: n.side === 1, floor: true });
     const nm = n.pose[this.lang] + (n.sides > 1 && n.side === 1 ? ` (${this.T('sideLR', 1)})` : '');
-    this.elNextName.textContent = nm; this.elNextBigName.textContent = nm;
+    this.elNextBigName.textContent = nm;
   }
 
   tick() {
@@ -376,7 +409,7 @@ export class Player {
     this.ringFg.setAttribute('stroke-dashoffset', String(this.ringC * (1 - Math.min(1, Math.max(0, frac)))));
     const trans = this.phase === 'trans' || this.phase === 'waitside';
     this.pl.classList.toggle('is-trans', trans);
-    this.elNextBig.hidden = !trans || this.elNext.hidden;
+    this.elNextBig.hidden = !trans || !this.hasNext;
     this.elCount.classList.toggle('trans', trans);
     const pct = Math.min(100, (this.elapsedAll / this.totalAll) * 100);
     this.elBar.style.width = pct + '%';
@@ -387,7 +420,8 @@ export class Player {
   togglePause() {
     this.paused = !this.paused;
     this.anim.setPlaying(!this.paused);
-    this.btnPause.textContent = this.paused ? '▶' : '⏸';
+    this.icoPlay.style.display = this.paused ? '' : 'none'; this.icoPause.style.display = this.paused ? 'none' : '';
+    try { if (navigator.mediaSession) navigator.mediaSession.playbackState = this.paused ? 'paused' : 'playing'; } catch { /* none */ }
     this.btnPause.setAttribute('aria-label', this.paused ? this.T('resume') : this.T('pause')); this.btnPause.title = this.btnPause.getAttribute('aria-label');
     music.setPaused(this.paused);
     if (this.paused) { this.nar.pause(); this.showBar(); } else { this.t0 = performance.now(); this.nar.resume(); this.armHide(); }
@@ -406,7 +440,7 @@ export class Player {
 
   finish() {
     if (this.done) return; this.done = true;
-    clearInterval(this.timer); this.anim.destroy(); clearTimeout(this.hideT); music.stop(); this.exitFs();
+    clearInterval(this.timer); this.anim.destroy(); clearTimeout(this.hideT); music.stop(); this.exitFs(); this.unbind();
     if (this.level !== 'off' && !this.closed) this.nar.say(['common.finish'], { flush: true });
     const actual = this.actualSec;
     store.addHistory(this.plan.name, actual, this.totalAll);
@@ -441,9 +475,10 @@ export class Player {
       el('button', { class: 'btn primary', 'data-next': pick.id, onclick: () => { this.destroy(); location.hash = `/player/preset:${pick.id}`; } }, '▶ ' + this.T('play')));
   }
   again() { this.destroy(); const p = new Player(this.root, { plan: this.plan, narrator: this.nar, lang: this.lang, onExit: this.onExit, onFinish: this.onFinish }); p.start(); this.successor = p; }
+  unbind() { document.removeEventListener('keydown', this._key); document.removeEventListener('keyup', this._key); this.clearMedia(); }
   releaseWake() { try { this.wake?.release(); } catch { /* none */ } this.wake = null; }
   destroy() {
-    this._ro?.disconnect(); clearInterval(this.timer); clearTimeout(this.hideT); this.anim.destroy(); this.nar.cancel(); this.releaseWake(); music.stop(); this.exitFs();
+    this._ro?.disconnect(); clearInterval(this.timer); clearTimeout(this.hideT); this.anim.destroy(); this.nar.cancel(); this.releaseWake(); music.stop(); this.exitFs(); this.unbind();
     document.removeEventListener('visibilitychange', this._vis); this.nar.onCaption = () => {}; this.nar.onSpeaking = () => {}; this.nar.onBlocked = () => {};
   }
   exit(home) { this.destroy(); this.onExit?.(home); }
