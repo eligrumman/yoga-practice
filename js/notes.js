@@ -1,7 +1,8 @@
 // Owner comment mode. Hidden: tap the top corner 5 times within 3 s (48x48; see css/style.css for the side) to switch it on or off, or open with ?notes=1.
 // While the mode is OFF the only thing alive is the corner detector (one pointerdown listener on a 48x48 element);
-// every other listener, the badge and all styles exist only while the mode is on.
-import { buildNote, cssPath, notesToText, splitIssues } from './notes-core.js';
+// the badge and all styles exist only while the mode is on.
+import { LEVEL_LABELS } from '../data/poses.js';
+import { buildNote, notesToText, splitIssues } from './notes-core.js';
 
 const KN = 'hyf.notes', KO = 'hyf.notesOn';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
@@ -11,20 +12,23 @@ const loadNotes = () => { const a = lsGet(KN, memNotes || []); return Array.isAr
 const saveNotes = (a) => { memNotes = a; lsSet(KN, a); };
 
 const L = {
-  he: { badge: 'מצב הערות', add: 'הערה', addAria: 'הוסף הערה על הרגע הנוכחי', title: 'הערה חדשה', ph: 'כתוב כאן את ההערה…', save: 'שמור', cancel: 'ביטול', send: 'שלח הערות', copy: 'העתק', share: 'שתף', off: 'כבה מצב הערות', unsent: 'ממתינות לשליחה', sentH: 'נשלחו (היסטוריה)', none: 'אין הערות עדיין', del: 'מחק', close: 'סגור', sentq: 'נשלח?', yes: 'כן, נשלח', no: 'עוד לא', copied: 'הועתק', on: 'מצב הערות פעיל', offm: 'מצב הערות כבוי', part: 'חלק', menu: 'תפריט הערות', el: 'אלמנט', moment: 'הרגע הנוכחי', empty: 'כתוב משהו קודם' },
-  ru: { badge: 'Режим заметок', add: 'Заметка', addAria: 'Добавить заметку о текущем моменте', title: 'Новая заметка', ph: 'Напишите заметку…', save: 'Сохранить', cancel: 'Отмена', send: 'Отправить заметки', copy: 'Копировать', share: 'Поделиться', off: 'Выключить режим заметок', unsent: 'Ждут отправки', sentH: 'Отправлено (история)', none: 'Заметок пока нет', del: 'Удалить', close: 'Закрыть', sentq: 'Отправлено?', yes: 'Да, отправлено', no: 'Ещё нет', copied: 'Скопировано', on: 'Режим заметок включён', offm: 'Режим заметок выключен', part: 'Часть', menu: 'Меню заметок', el: 'Элемент', moment: 'Текущий момент', empty: 'Сначала напишите текст' },
-  en: { badge: 'Notes mode', add: 'Note', addAria: 'Add a note about the current moment', title: 'New note', ph: 'Write your note…', save: 'Save', cancel: 'Cancel', send: 'Send notes', copy: 'Copy', share: 'Share', off: 'Turn notes mode off', unsent: 'Waiting to send', sentH: 'Sent (history)', none: 'No notes yet', del: 'Delete', close: 'Close', sentq: 'Sent?', yes: 'Yes, sent', no: 'Not yet', copied: 'Copied', on: 'Notes mode on', offm: 'Notes mode off', part: 'Part', menu: 'Notes menu', el: 'Element', moment: 'Current moment', empty: 'Write something first' },
+  he: { badge: 'מצב הערות', pose: '📝 הערה על התנוחה הנוכחית', ex: (a, b) => `תרגיל ${a} מתוך ${b}`, title: 'הערה חדשה', ph: 'כתוב כאן את ההערה…', save: 'שמור', cancel: 'ביטול', send: 'שלח הערות', copy: 'העתק', share: 'שתף', off: 'כבה מצב הערות', unsent: 'ממתינות לשליחה', sentH: 'נשלחו (היסטוריה)', none: 'אין הערות עדיין', del: 'מחק', close: 'סגור', sentq: 'נשלח?', yes: 'כן, נשלח', no: 'עוד לא', copied: 'הועתק', on: 'מצב הערות פעיל', offm: 'מצב הערות כבוי', part: 'חלק', menu: 'תפריט הערות', empty: 'כתוב משהו קודם' },
+  ru: { badge: 'Режим заметок', pose: '📝 Заметка о текущей позе', ex: (a, b) => `Упражнение ${a} из ${b}`, title: 'Новая заметка', ph: 'Напишите заметку…', save: 'Сохранить', cancel: 'Отмена', send: 'Отправить заметки', copy: 'Копировать', share: 'Поделиться', off: 'Выключить режим заметок', unsent: 'Ждут отправки', sentH: 'Отправлено (история)', none: 'Заметок пока нет', del: 'Удалить', close: 'Закрыть', sentq: 'Отправлено?', yes: 'Да, отправлено', no: 'Ещё нет', copied: 'Скопировано', on: 'Режим заметок включён', offm: 'Режим заметок выключен', part: 'Часть', menu: 'Меню заметок', empty: 'Сначала напишите текст' },
+  en: { badge: 'Notes mode', pose: '📝 Note on this pose', ex: (a, b) => `Exercise ${a} of ${b}`, title: 'New note', ph: 'Write your note…', save: 'Save', cancel: 'Cancel', send: 'Send notes', copy: 'Copy', share: 'Share', off: 'Turn notes mode off', unsent: 'Waiting to send', sentH: 'Sent (history)', none: 'No notes yet', del: 'Delete', close: 'Close', sentq: 'Sent?', yes: 'Yes, sent', no: 'Not yet', copied: 'Copied', on: 'Notes mode on', offm: 'Notes mode off', part: 'Part', menu: 'Notes menu', empty: 'Write something first' },
 };
 const lang = () => (L[document.documentElement.lang] ? document.documentElement.lang : 'he');
-const T = (k) => L[lang()][k];
+const T = (k, ...a) => { const v = L[lang()][k]; return typeof v === 'function' ? v(...a) : v; };
+const SIDE = { he: ['צד ימין', 'צד שמאל'], ru: ['правая сторона', 'левая сторона'], en: ['right side', 'left side'] };
+const LVL = { he: 'רמה', ru: 'Уровень', en: 'Level' };
 
 const CSS = `
-.notes-hl{outline:3px solid #e8590c!important;outline-offset:2px!important}
 #notes-ui{position:fixed;inset:0;z-index:2147483000;pointer-events:none;font:16px/1.35 system-ui,sans-serif;color:#1d1d1d}
 #notes-ui *{box-sizing:border-box}
 #notes-ui>*{pointer-events:auto}
 .nt-dock{position:fixed;inset-inline-start:8px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:6px;align-items:center}
-body.in-player .nt-dock{bottom:calc(env(safe-area-inset-bottom) + 92px)}
+body.in-player .nt-dock{bottom:calc(env(safe-area-inset-bottom) + 92px);inset-inline-end:8px}
+.nt-pose{display:none}
+body.in-player .nt-pose{display:block;flex:1;min-height:52px;font-size:1.05rem}
 .nt-btn{min-height:44px;min-width:44px;padding:6px 12px;border-radius:999px;border:2px solid #e8590c;background:#fff8e1;color:#1d1d1d;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .nt-btn.pri{background:#e8590c;color:#fff}
 .nt-btn.sm{min-height:36px;padding:2px 10px;box-shadow:none;font-weight:600}
@@ -40,7 +44,7 @@ body.in-player .nt-dock{bottom:calc(env(safe-area-inset-bottom) + 92px)}
 .nt-ask{background:#fff1c9;border:1px solid #e8590c;border-radius:8px;padding:8px;margin-top:8px}
 `;
 
-let on = false, ui = null, flashT = 0, passEl = null, pausedByUs = false, openBox = null, hl = null, pending = null;
+let on = false, ui = null, flashT = 0, pausedByUs = false, openBox = null, pending = null;
 let tapTimes = [];
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -70,19 +74,18 @@ function playerCtx() {
     const seg = window.__narrator?.spoken?.length ? window.__narrator.spoken[window.__narrator.spoken.length - 1].id : null;
     return {
       plan: p.plan?.id || '', step: p.idx + 1, total: p.list.length, item: s ? s.index + 1 : null, items: p.plan?.items?.length ?? null,
-      pose: s?.pose?.id || '', level: s?.level ?? null, side: s ? (s.sides > 1 ? s.side + 1 : null) : null, sides: s?.sides ?? null,
+      pose: s?.pose?.id || '', poseName: s?.pose ? (s.pose[document.documentElement.lang] || s.pose.he || '') : '', level: s?.level ?? null, levelName: s ? (LEVEL_LABELS[s.level]?.[document.documentElement.lang] || '') : '', side: s ? (s.sides > 1 ? s.side + 1 : null) : null, sides: s?.sides ?? null,
       phase: p.phase || '', stepSec: p.holdTotal != null && p.remain != null ? Math.max(0, p.holdTotal - p.remain) : null,
       sessionSec: p.elapsedAll ?? null, seg, paused: !!p.paused, done: !!p.done,
     };
   } catch { return null; }
 }
-function gather(elm) {
+function gather() {
   const tog = document.querySelector('.view-toggle');
   return {
     hash: location.hash.replace(/^#/, ''), lang: document.documentElement.lang,
     view3d: tog && !tog.hidden && /3D/.test(tog.textContent) && !/→\s*3D/.test(tog.title || '') ? '3d' : '2d',
     vw: window.innerWidth, vh: window.innerHeight,
-    el: elm ? { path: cssPath(elm), text: elm.innerText || elm.textContent || elm.getAttribute('aria-label') || '' } : null,
     player: playerCtx(),
   };
 }
@@ -104,38 +107,36 @@ function placeSheet(sheet) {
   sheet.style.bottom = kb + 'px';
   sheet.style.maxHeight = Math.max(160, vv.height - 12) + 'px';
 }
-function closeBox(cancelled) {
+function closeBox() {
   if (!openBox) return;
-  const { sheet, elm, off } = openBox; openBox = null;
+  const { sheet, off } = openBox; openBox = null;
   off(); sheet.remove();
-  if (elm) { elm.classList.remove('notes-hl'); if (cancelled) passEl = elm; }
-  hl = null;
   resumePlayer();
 }
-function openNoteBox(elm) {
+function openNoteBox() {
   if (!on) return;
-  closeBox(false); closeMenu();
-  const ctx = gather(elm);   // captured before we pause, so the moment is exact
+  closeBox(); closeMenu();
+  const ctx = gather();   // captured before we pause, so the moment is exact
+  if (!ctx.player || ctx.player.done) return;   // pose notes exist only inside the player
   pausePlayer();
-  if (elm) { elm.classList.add('notes-hl'); hl = elm; }
   const ta = h('textarea', { dir: 'auto', placeholder: T('ph'), 'aria-label': T('title'), rows: 4 });
-  const info = elm ? `${T('el')}: ${ctx.el.path}${ctx.el.text ? ' "' + ctx.el.text.replace(/\s+/g, ' ').trim().slice(0, 60) + '"' : ''}` : T('moment');
-  const pc = ctx.player ? ` · ${ctx.player.pose} ${ctx.player.step}/${ctx.player.total}` : '';
+  const pl = ctx.player;
+  const info = [pl.poseName, pl.side != null && pl.sides > 1 ? SIDE[lang()][pl.side] : '', pl.levelName || (pl.level != null ? `${LVL[lang()]} ${pl.level + 1}` : ''), T('ex', pl.step, pl.total)].filter(Boolean).join(' · ');
   const sheet = h('div', { class: 'nt-sheet', role: 'dialog', 'aria-label': T('title'), 'aria-modal': 'false' },
-    h('h3', {}, T('title')), h('p', { class: 'nt-ctx', dir: 'auto' }, info + pc), ta,
+    h('h3', {}, T('title')), h('p', { class: 'nt-ctx', dir: 'auto', style: 'font-size:1rem;font-weight:700;color:#1d1d1d' }, info), ta,
     h('div', { class: 'nt-row' },
       btn(T('save'), () => {
         if (!ta.value.trim()) { flash(T('empty')); ta.focus(); return; }
         const n = buildNote(ctx, ta.value);
         saveNotes([...loadNotes(), n]);
-        closeBox(false); refreshBadge(); flash('✓ ' + T('save'));
+        closeBox(); refreshBadge(); flash('✓ ' + T('save'));
       }, 'pri'),
-      btn(T('cancel'), () => closeBox(true))));
+      btn(T('cancel'), () => closeBox())));
   ui.append(sheet);
   const vv = window.visualViewport;
   const fn = () => placeSheet(sheet);
   vv?.addEventListener('resize', fn); vv?.addEventListener('scroll', fn);
-  openBox = { sheet, elm, off: () => { vv?.removeEventListener('resize', fn); vv?.removeEventListener('scroll', fn); } };
+  openBox = { sheet, off: () => { vv?.removeEventListener('resize', fn); vv?.removeEventListener('scroll', fn); } };
   placeSheet(sheet);
   setTimeout(() => { try { ta.focus({ preventScroll: true }); } catch { ta.focus(); } placeSheet(sheet); }, 50);
 }
@@ -143,7 +144,7 @@ function openNoteBox(elm) {
 // ---------- menu ----------
 let menu = null;
 function closeMenu() { if (menu) { menu.remove(); menu = null; } pending = null; }
-function toggleMenu() { if (menu) closeMenu(); else { closeBox(true); openMenu(); } }
+function toggleMenu() { if (menu) closeMenu(); else { closeBox(); openMenu(); } }
 function noteLine(n, withDel) {
   const label = `${n.player ? n.player.pose + ' ' + n.player.step + '/' + n.player.total + ' · ' : ''}${n.text}`;
   const li = h('li', {}, h('span', { dir: 'auto' }, label));
@@ -216,15 +217,6 @@ function refreshBadge() {
   const n = loadNotes().filter((x) => !x.sent).length;
   badgeEl.textContent = `✎ ${T('badge')} · ${n}`;
 }
-function onClick(e) {
-  const t = e.target;
-  if (!(t instanceof Element)) return;
-  if (t.closest('#notes-ui') || t.closest('#notes-corner')) return;
-  if (passEl && (passEl === t || passEl.contains(t) || t.contains(passEl))) { passEl = null; return; }
-  passEl = null;
-  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-  openNoteBox(t);
-}
 function setMode(v) {
   if (v === on) return;
   on = v; lsSet(KO, v);
@@ -232,17 +224,14 @@ function setMode(v) {
     const st = h('style', { id: 'notes-style' }, CSS); document.head.append(st);
     badgeEl = h('button', { type: 'button', class: 'nt-btn', 'aria-label': T('menu'), onclick: toggleMenu });
     ui = h('div', { id: 'notes-ui', 'data-notes-ui': '' },
-      h('div', { class: 'nt-dock' }, badgeEl, btn('📝 ' + T('add'), () => openNoteBox(null), 'pri', T('addAria'))));
+      h('div', { class: 'nt-dock' }, badgeEl, btn(T('pose'), () => openNoteBox(), 'pri nt-pose')));
     document.body.append(ui);
     refreshBadge();
-    document.addEventListener('click', onClick, true);
     flash(T('on'));
   } else {
-    document.removeEventListener('click', onClick, true);
-    closeBox(false); menu = null; pending = null;
+    closeBox(); menu = null; pending = null;
     const msg = T('offm');
     ui?.remove(); document.getElementById('notes-style')?.remove(); ui = null; badgeEl = null;
-    document.querySelectorAll('.notes-hl').forEach((x) => x.classList.remove('notes-hl'));
     const f = document.createElement('div'); f.textContent = msg; f.setAttribute('role', 'status');
     f.style.cssText = 'position:fixed;top:70px;inset-inline:0;margin:auto;width:max-content;background:#1d1d1d;color:#fff;padding:8px 14px;border-radius:10px;z-index:2147483000';
     document.body.append(f); setTimeout(() => f.remove(), 1500);

@@ -72,74 +72,83 @@ await tapCorner();
 await page.waitForSelector('#notes-ui .nt-dock');
 check(true, '5 taps: mode on');
 check((await page.textContent('.nt-dock .nt-btn')).includes('מצב הערות'), 'badge shows "מצב הערות"');
-await page.screenshot({ path: SHOTS ? join(SHOTS, '1-badge-home.png') : undefined });
+await page.screenshot({ path: SHOTS ? join(SHOTS, '0-badge-home.png') : undefined });
 
 // persistence
 await page.reload(); await page.waitForSelector('#notes-ui .nt-dock');
 check(true, 'mode persists across reload');
 
-// tap an element: highlighted + note box, original action NOT performed
-await page.waitForSelector('#app a[href^="#/"], #app button', { timeout: 15000 });
-const hashBefore =await page.evaluate(() => location.hash);
-const target = await page.evaluate(() => { const a = document.querySelector('#app a[href^="#/"], #app button'); a.id = a.id || 'e2e-target'; return { id: a.id, href: a.getAttribute('href') }; });
+// a tap with the mode on behaves exactly like normal: no interception, no outline, no note box
+check(await page.evaluate(() => !document.querySelector('.nt-pose') || getComputedStyle(document.querySelector('.nt-pose')).display === 'none'), 'no pose-note button outside the player');
+await page.waitForSelector('#app a[href^="#/"]', { timeout: 15000 });
+const hashBefore = await page.evaluate(() => location.hash);
+const target = await page.evaluate(() => { const a = [...document.querySelectorAll('#app a[href^="#/"]')].find((x) => x.getAttribute('href') !== location.hash); a.id = a.id || 'e2e-target'; return { id: a.id, href: a.getAttribute('href') }; });
 await page.tap('#' + target.id);
-await page.waitForSelector('.nt-sheet textarea');
-check(await page.evaluate((id) => document.getElementById(id).classList.contains('notes-hl'), target.id), 'tapped element is highlighted');
-check(await page.evaluate((h) => location.hash === h, hashBefore), 'the tap did not perform the element action');
-const ta = page.locator('.nt-sheet textarea');
-check((await ta.getAttribute('dir')) === 'auto', 'textarea has dir=auto');
-await ta.fill('הכפתור הזה לא ברור לי');
-await page.screenshot({ path: SHOTS ? join(SHOTS, '2-note-box-element.png') : undefined });
-await page.tap('.nt-sheet .nt-btn.pri');
-await page.waitForFunction(() => !document.querySelector('.nt-sheet'));
-check((await page.textContent('.nt-dock .nt-btn')).endsWith('· 1'), 'badge counts 1 unsent note');
-check(await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes')).length === 1), 'note is in localStorage immediately');
+await page.waitForFunction((h) => location.hash === h, target.href, { timeout: 5000 }).catch(() => {});
+check(await page.evaluate((h) => location.hash === h, target.href) && target.href !== hashBefore, `a normal link tap navigates as usual (${hashBefore} -> ${target.href})`);
+check(await page.evaluate(() => !document.querySelector('.nt-sheet') && !document.querySelector('[class*="notes-hl"]')), 'no note box and no outline after a normal tap');
+check(await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes') || '[]').length === 0), 'no note was created by the tap');
 
-// cancel lets the next tap through
-await page.tap('#' + target.id);
-await page.waitForSelector('.nt-sheet textarea');
-await page.tap('.nt-sheet .nt-btn:not(.pri)');
-check(await page.evaluate(() => !document.querySelector('.nt-sheet')), 'cancel closes the box');
-check(await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes')).length === 1), 'cancel saved nothing');
-
-// player moment note on the qigong preset
+// player: the pose-note button
 await page.goto(URL_ + '#/player/preset:qigong-joints'); await page.reload();
-await page.waitForSelector('.p-name', { timeout: 15000 }); await page.waitForSelector('#notes-ui .nt-dock');
+await page.waitForSelector('.p-name', { timeout: 15000 }); await page.waitForSelector('#notes-ui .nt-pose');
 await page.waitForTimeout(1500);
+const vis = await page.evaluate(() => { const b = document.querySelector('.nt-pose'), r = b.getBoundingClientRect(), c = document.querySelector('.p-ctrl').getBoundingClientRect(), f = document.querySelector('.p-fig').getBoundingClientRect(); return { txt: b.textContent, w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right, left: r.left, ctrlTop: c.top, figBottom: f.bottom, vw: innerWidth, vh: innerHeight }; });
+check(vis.txt.includes('הערה על התנוחה הנוכחית'), 'button text: ' + vis.txt);
+check(vis.h >= 44 && vis.w >= 150, `button is big enough to tap (${Math.round(vis.w)}x${Math.round(vis.h)})`);
+check(vis.bottom <= vis.ctrlTop + 1, `button does not cover the controls bar (bottom ${Math.round(vis.bottom)} <= bar top ${Math.round(vis.ctrlTop)})`);
+check(vis.top >= vis.figBottom, `button does not cover the figure (top ${Math.round(vis.top)} >= figure bottom ${Math.round(vis.figBottom)})`);
+check(vis.left >= 0 && vis.right <= vis.vw, 'button inside the viewport width');
+if (SHOTS) await page.screenshot({ path: join(SHOTS, '1-pose-button.png') });
 const wasPaused = await page.evaluate(() => window.__player.paused);
-await page.tap('.nt-dock .nt-btn.pri');
+const shown = await page.evaluate(() => ({ name: window.__player.list[window.__player.idx].pose.he, idx: window.__player.idx, total: window.__player.list.length }));
+await page.tap('.nt-pose');
 await page.waitForSelector('.nt-sheet textarea');
-check(wasPaused === false && await page.evaluate(() => window.__player.paused === true), 'player pauses while the note box is open');
+check(wasPaused === false && await page.evaluate(() => window.__player.paused === true), 'tapping the button pauses playback');
+const hdr = await page.textContent('.nt-sheet .nt-ctx');
+check(hdr.includes(shown.name), `box header shows the pose name (${hdr})`);
+check(hdr.includes(`תרגיל ${shown.idx + 1} מתוך ${shown.total}`), 'box header shows "תרגיל X מתוך Y"');
 await page.locator('.nt-sheet textarea').fill('התנועה כאן מהירה מדי');
-await page.screenshot({ path: SHOTS ? join(SHOTS, '3-note-box-player.png') : undefined });
+if (SHOTS) await page.screenshot({ path: join(SHOTS, '2-note-box.png') });
+// cancel resumes, saves nothing
+await page.tap('.nt-sheet .nt-btn:not(.pri)');
+check(await page.evaluate(() => !document.querySelector('.nt-sheet') && window.__player.paused === false), 'cancel closes the box and resumes');
+check(await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes') || '[]').length === 0), 'cancel saved nothing');
+// save
+await page.tap('.nt-pose');
+await page.waitForSelector('.nt-sheet textarea');
+await page.locator('.nt-sheet textarea').fill('התנועה כאן מהירה מדי');
 await page.tap('.nt-sheet .nt-btn.pri');
 await page.waitForFunction(() => !document.querySelector('.nt-sheet'));
 check(await page.evaluate(() => window.__player.paused === false), 'player resumes after saving');
 const notes = await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes')));
-const pn = notes[1];
-check(notes.length === 2 && pn.player && pn.player.plan === 'preset:qigong-joints' && pn.player.pose && pn.player.total > 5 && pn.player.step >= 1, 'player note has plan, pose, step/total: ' + JSON.stringify(pn.player));
-check(pn.hash === '/player/preset:qigong-joints' && pn.lang === 'he' && pn.vp.w === 375, 'player note has route, lang, viewport');
-check(await page.evaluate(() => { const b = document.querySelector('.nt-dock').getBoundingClientRect(), c = document.querySelector('.p-ctrl').getBoundingClientRect(); return b.bottom <= c.top + 1; }), 'dock does not overlap the player controls');
+const pn = notes[0];
+check(notes.length === 1 && pn.text === 'התנועה כאן מהירה מדי', 'one note saved with the text');
+const P = pn.player || {};
+check(P.plan === 'preset:qigong-joints' && P.pose && P.poseName === shown.name && P.total === shown.total && P.step >= shown.idx + 1, 'note has plan, pose id, pose name, step/total: ' + JSON.stringify(P));
+check(typeof P.stepSec === 'number' && typeof P.sessionSec === 'number' && P.sessionSec >= P.stepSec && 'level' in P && 'side' in P, 'note has level, side, step and session time');
+check(pn.hash === '/player/preset:qigong-joints' && pn.lang === 'he' && pn.vp.w === 375 && (pn.view === '2d' || pn.view === '3d'), 'note has route, lang, 2D/3D, viewport');
+check(!('el' in pn), 'note has no element field');
 
 // send menu: URL has both notes + label, GitHub not opened
-await page.tap('.nt-dock .nt-btn:not(.pri)');
+await page.tap('.nt-dock .nt-btn:not(.nt-pose)');
 await page.waitForSelector('.nt-sheet .nt-list');
-await page.screenshot({ path: SHOTS ? join(SHOTS, '4-send-menu.png') : undefined });
+await page.screenshot({ path: SHOTS ? join(SHOTS, '3-send-menu.png') : undefined });
 await page.locator('.nt-sheet .nt-btn.pri').first().tap();
 const opened = await page.evaluate(() => window.__opened);
 check(opened.length === 1, 'send opened exactly one issue URL');
 const u = new URL(opened[0]);
 check(u.origin + u.pathname === 'https://github.com/eligrumman/yoga-practice/issues/new' && u.searchParams.get('labels') === 'owner-notes', 'URL is the repo new-issue page with label owner-notes');
 const body = u.searchParams.get('body');
-check(body.includes('הכפתור הזה לא ברור לי') && body.includes('התנועה כאן מהירה מדי'), 'body contains both notes');
-check(/```json/.test(body) && /הערות מהאתר \d{4}-\d\d-\d\d \(2\)/.test(u.searchParams.get('title')), 'body has json block, title "הערות מהאתר <date> (2)"');
+check(body.includes('התנועה כאן מהירה מדי') && body.includes(P.pose) && body.includes(P.poseName), 'body contains the note and its pose');
+check(/```json/.test(body) && /הערות מהאתר \d{4}-\d\d-\d\d \(1\)/.test(u.searchParams.get('title')), 'body has json block, title "הערות מהאתר <date> (1)"');
 await page.waitForSelector('.nt-ask');
-await page.screenshot({ path: SHOTS ? join(SHOTS, '5-sent-question.png') : undefined });
+await page.screenshot({ path: SHOTS ? join(SHOTS, '4-sent-question.png') : undefined });
 await page.locator('.nt-ask .nt-btn.pri').tap();
-check(await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes')).every((n) => n.sent)), 'confirming "נשלח?" marks both notes as sent');
-check((await page.textContent('.nt-sheet')).includes('הערות') && (await page.locator('.nt-sheet .nt-list li').count()) === 2, 'sent notes stay in the history list');
+check(await page.evaluate(() => JSON.parse(localStorage.getItem('hyf.notes')).every((n) => n.sent)), 'confirming "נשלח?" marks the note as sent');
+check((await page.textContent('.nt-sheet')).includes('הערות') && (await page.locator('.nt-sheet .nt-list li').count()) === 1, 'sent notes stay in the history list');
 
-// off with the 5 taps again; interceptor gone
+// off with the 5 taps again
 await page.tap('.nt-sheet .nt-btn:has-text("סגור")');
 for (let i = 0; i < 5; i++) await tapCorner();
 await page.waitForFunction(() => !document.getElementById('notes-ui'));

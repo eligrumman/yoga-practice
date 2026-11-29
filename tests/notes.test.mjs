@@ -1,35 +1,28 @@
 // Owner comment mode: note capture, serialization and issue-URL splitting (pure logic, fake DOM nodes).
-import { trimText, cssPath, buildNote, noteToMarkdown, notesToText, issueBody, issueUrl, splitIssues, MAX_URL } from '../js/notes-core.js';
+import { trimText, buildNote, noteToMarkdown, notesToText, issueBody, issueUrl, splitIssues, MAX_URL } from '../js/notes-core.js';
 import { readFileSync } from 'node:fs';
 
 export default async function (ok) {
-  // fake DOM: body > main#app > section.card.big x2 > button.btn.notes-hl
-  const mk = (tagName, o = {}, parent = null) => { const n = { nodeType: 1, tagName, id: o.id || '', className: o.cls || '', parentElement: parent, children: [] }; if (parent) parent.children.push(n); return n; };
-  const body = mk('BODY'); const app = mk('MAIN', { id: 'app' }, body);
-  const s1 = mk('SECTION', { cls: 'card big extra' }, app); const s2 = mk('SECTION', { cls: 'card big extra' }, app);
-  const b = mk('BUTTON', { cls: 'btn notes-hl primary' }, s2);
-  ok(cssPath(b) === 'main#app > section.card.big:nth-of-type(2) > button.btn.primary', 'cssPath stops at id, nth-of-type, drops notes-* class: ' + cssPath(b));
-  ok(cssPath(s1) === 'main#app > section.card.big:nth-of-type(1)', 'cssPath first sibling');
-  ok(cssPath(null) === '', 'cssPath null');
   ok(trimText('  a \n  b  ') === 'a b', 'trimText collapses whitespace');
   ok(trimText('x'.repeat(200), 80).length === 80 && trimText('x'.repeat(200), 80).endsWith('…'), 'trimText caps at 80');
 
-  const ctx = { hash: '/player/preset:qigong-joints', lang: 'he', view3d: '3d', vw: 375, vh: 800, el: { path: 'main#app > button', text: 'הַתחל '.repeat(40) },
-    player: { plan: 'preset:qigong-joints', step: 3, total: 16, pose: 'qg-dragon', level: 0, side: null, phase: 'hold', stepSec: 12.4, sessionSec: 95.2, seg: 'pose.qg-dragon.entry.1', paused: true } };
+  const ctx = { hash: '/player/preset:qigong-joints', lang: 'he', view3d: '3d', vw: 375, vh: 800,
+    player: { plan: 'preset:qigong-joints', step: 3, total: 16, pose: 'qg-dragon', poseName: 'דרקון', levelName: 'קל', level: 0, side: null, phase: 'hold', stepSec: 12.4, sessionSec: 95.2, seg: 'pose.qg-dragon.entry.1', paused: true } };
   const n = buildNote(ctx, '  הערה בעברית \n שורה שנייה ', Date.UTC(2026, 10, 28, 12, 0, 0));
   ok(n.ts === '2026-11-28T12:00:00.000Z', 'note timestamp ISO');
   ok(n.hash === ctx.hash && n.lang === 'he' && n.view === '3d' && n.vp.w === 375 && n.vp.h === 800, 'note context fields');
-  ok(n.el.text.length <= 80, 'element text trimmed');
+  ok(n.player.poseName === 'דרקון' && n.player.levelName === 'קל' && n.player.stepSec === 12.4 && n.player.sessionSec === 95.2, 'pose name, level, step and session time kept');
+  ok(!('el' in n), 'no element capture in the payload');
   ok(n.player.pose === 'qg-dragon' && n.player.seg === 'pose.qg-dragon.entry.1' && n.player.total === 16, 'player fields kept');
   ok(n.text === 'הערה בעברית \n שורה שנייה' && n.sent === false, 'text trimmed, unsent');
   ok(/^n[0-9a-z]+$/.test(n.id), 'note id');
   const keys = Object.keys(n).sort().join(',');
-  ok(keys === 'el,hash,id,lang,player,sent,text,ts,view,vp', 'only the documented fields (no personal data): ' + keys);
+  ok(keys === 'hash,id,lang,player,sent,text,ts,view,vp', 'only the documented fields (no personal data): ' + keys);
   const n0 = buildNote({ hash: '/home', lang: 'en', vw: 1280, vh: 900 }, 'x');
-  ok(n0.el === null && n0.player === null && n0.view === '2d', 'no element / player');
+  ok(n0.player === null && n0.view === '2d', 'no element / player');
 
   const md = noteToMarkdown(n, 0);
-  ok(md.startsWith('1. הערה בעברית') && md.includes('qg-dragon') && md.includes('step 3/16') && md.includes('seg=pose.qg-dragon.entry.1') && md.includes('(paused)') && md.includes('375x800'), 'markdown has note + player context');
+  ok(md.startsWith('1. הערה בעברית') && md.includes('qg-dragon') && md.includes('"דרקון"') && md.includes('step 3/16') && md.includes('seg=pose.qg-dragon.entry.1') && md.includes('(paused)') && md.includes('375x800'), 'markdown has note + player context');
   const body2 = issueBody([n, n0]);
   const m = body2.match(/```json\n([\s\S]*?)\n```/);
   ok(m && JSON.parse(m[1]).length === 2 && JSON.parse(m[1])[0].text === n.text, 'json block round-trips the raw notes');
@@ -60,6 +53,7 @@ export default async function (ok) {
   const appSrc = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   ok(/import \{ initNotes \} from '\.\/notes\.js'/.test(appSrc) && /\ninitNotes\(\);/.test(appSrc), 'app wires initNotes');
   const nt = readFileSync(new URL('../js/notes.js', import.meta.url), 'utf8');
-  ok((nt.match(/document\.addEventListener\(/g) || []).length === 1 && /function setMode[\s\S]*document\.addEventListener\('click', onClick, true\)/.test(nt), 'the only document listener is added inside setMode (mode on)');
-  ok(/removeEventListener\('click', onClick, true\)/.test(nt), 'tap interceptor removed when the mode goes off');
+  ok(!/addEventListener\('click'/.test(nt) && !/cssPath|notes-hl|passEl|stopImmediatePropagation/.test(nt), 'no tap-on-element capture left in notes.js');
+  ok(!/cssPath/.test(readFileSync(new URL('../js/notes-core.js', import.meta.url), 'utf8')), 'cssPath removed from notes-core.js');
+  ok(/class: 'nt-btn pri nt-pose'|'pri nt-pose'/.test(nt) && /body\.in-player \.nt-pose\{display:block/.test(nt), 'pose-note button is shown only in the player');
 }
