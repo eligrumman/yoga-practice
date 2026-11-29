@@ -604,11 +604,11 @@ for (const l of LANGS) ok(tr('clearFilters', l) !== 'clearFilters', `clear-filte
   // TTS priority: intro -> close -> beginner poses -> rest, hebrew v2 before the legacy segments
   const script = JSON.parse(readFileSync(new URL('../narration-script.json', import.meta.url), 'utf8'));
   const v2s = script.filter((s) => s.v2);
-  ok(v2s.length === 762 && v2s.every((s) => s.lang === 'he'), 'narration-script.json has 762 Hebrew v2 entries');
+  ok(v2s.length === 765 && v2s.every((s) => s.lang === 'he'), 'narration-script.json has 765 Hebrew v2 entries');
   ok(script.filter((s) => !s.v2).length === 397 * 3, 'narration-script.json has 397 legacy entries in each language');
   ok(script.filter((s) => s.prio === 'class').every((s) => s.lang === 'he' && /^pose\.qg-/.test(s.id)) && script.filter((s) => s.prio === 'class').length === 135 + 32, 'class prio: the qigong Hebrew v2 lines plus their he name/intro');
   const beg = new Set(POSES.filter((p) => p.difficulty === 1 || BEGINNER_EXTRA.has(p.id)).map((p) => p.id));
-  ok(v2s.filter((s) => s.prio === 'intro').length === 8 && v2s.filter((s) => s.prio === 'close').length === 8, 'prio intro/close counts');
+  ok(v2s.filter((s) => s.prio === 'intro').length === 11 && v2s.filter((s) => s.prio === 'close').length === 8, 'prio intro/close counts');
   ok(v2s.filter((s) => s.prio === 'beginner').every((s) => beg.has(s.id.split('.')[1])) && v2s.filter((s) => s.prio === 'rest').every((s) => !beg.has(s.id.split('.')[1])), 'prio beginner/rest by pose');
   ok(script.every((s) => !s.v2 || (s.lang === 'he')), 'no ru/en v2 segments queued');
 }
