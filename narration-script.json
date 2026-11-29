@@ -6043,6 +6043,27 @@
   "prio": "intro"
  },
  {
+  "id": "session.intro.stand.arrive",
+  "lang": "he",
+  "text": "ברוכים הבאים. עמדו עם כפות הרגליים ברוחב הירכיים.",
+  "v2": true,
+  "prio": "intro"
+ },
+ {
+  "id": "session.intro.stand.knees",
+  "lang": "he",
+  "text": "כופפו מעט את הברכיים, והרפו את הכתפיים ואת הזרועות.",
+  "v2": true,
+  "prio": "intro"
+ },
+ {
+  "id": "session.intro.stand.ahead",
+  "lang": "he",
+  "text": "לפנינו חימום של המפרקים, ואחריו תרגילי צ'י גונג.",
+  "v2": true,
+  "prio": "intro"
+ },
+ {
   "id": "session.close.enter",
   "lang": "he",
   "text": "עכשיו זה זמן מנוחה. אין מה לעשות ואין לאן ללכת.",
