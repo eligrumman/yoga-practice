@@ -27,6 +27,7 @@ export async function collectHeIds() {
   for (const id of ['common.welcome', 'common.halfway', 'common.next', 'common.switch_sides', 'common.savasana_end', 'common.finish', 'common.breathe_slow']) add(id, 'player');
   for (const id of sessionIds()) add(id, 'session');
   for (const level of ['full', 'short']) for (const minutes of [5, 10, 12, 13, 20, 24, 25, 30, 45]) for (const x of introSeq({ lang: LANG, level, minutes })) add(x.id, `intro:${level}`);
+  for (const level of ['full', 'short']) for (const x of introSeq({ lang: LANG, level, minutes: 33, intro: 'standing' })) add(x.id, `intro:standing:${level}`);
   // per-pose plan ids over every level/side/hold combination (superset of what any plan can need)
   const holds = [5, 8, 10, 15, 20, 25, 30, 40, 45, 60, 90, 120, 180, 300, 600];
   for (const p of POSES) {

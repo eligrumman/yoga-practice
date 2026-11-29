@@ -38,9 +38,10 @@ const sumDur = (ids, dur) => ids.reduce((t, id) => t + dur(id), 0);
 
 // ---------- session intro ----------
 // Returns [{id, pause}] for the intro phase (before the first pose). Empty when the level has no intro phase.
-export function introSeq({ lang, level, minutes }) {
+// intro: optional preset intro variant (e.g. 'standing' for the qigong class)
+export function introSeq({ lang, level, minutes, intro }) {
   if (lang !== 'he' || (level !== 'full' && level !== 'short')) return [];
-  const variant = level === 'short' ? 'short' : introVariantKey(minutes);
+  const variant = intro && INTRO_VARIANTS[intro] ? intro : level === 'short' ? 'short' : introVariantKey(minutes);
   return INTRO_VARIANTS[variant].keys.map((k) => it(INTRO[k].id, INTRO[k].pauseAfter));
 }
 export const introSeconds = (seq, dur) => seqTime(seq, dur);

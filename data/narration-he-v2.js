@@ -11,6 +11,10 @@ export const INTRO = {
   intention:{ id: 'session.intro.intention',he: 'אם תרצו, בחרו כוונה פשוטה לתרגול, מילה אחת או תחושה אחת.', pauseAfter: 2 },
   intention2:{id: 'session.intro.intention2',he: 'אולי רוגע, אולי יציבות. אין תשובה נכונה.', pauseAfter: 8 },
   start:    { id: 'session.intro.start',    he: 'בואו נתחיל.', pauseAfter: 1 },
+  // standing classes (qigong and joint warm-up): the opening is spoken for people on their feet. ru/en are the matching texts (the player speaks intros in Hebrew only).
+  standArrive: { id: 'session.intro.stand.arrive', he: 'ברוכים הבאים. עמדו עם כפות הרגליים ברוחב הירכיים.', ru: 'Добро пожаловать. Встаньте, стопы на ширине бёдер.', en: 'Welcome. Stand with your feet hip-width apart.', pauseAfter: 2 },
+  standKnees:  { id: 'session.intro.stand.knees',  he: 'כופפו מעט את הברכיים, והרפו את הכתפיים ואת הזרועות.', ru: 'Слегка согните колени и расслабьте плечи и руки.', en: 'Soften your knees, and relax your shoulders and arms.', pauseAfter: 3 },
+  standAhead:  { id: 'session.intro.stand.ahead',  he: "לפנינו חימום של המפרקים, ואחריו תרגילי צ'י גונג.", ru: 'Впереди разминка суставов, а затем упражнения цигун.', en: 'Ahead of us are a joint warm-up and then qigong exercises.', pauseAfter: 2 },
 };
 export const CLOSE = {
   enter:  { id: 'session.close.enter',  he: 'עכשיו זה זמן מנוחה. אין מה לעשות ואין לאן ללכת.', pauseAfter: 6 },
@@ -28,6 +32,7 @@ export const INTRO_VARIANTS = {
   medium: { forMinutes: 20, keys: ['arrive', 'breath', 'safety', 'props', 'intention', 'start'] },
   long:   { forMinutes: 30, keys: ['arrive', 'breath', 'breath2', 'safety', 'props', 'intention', 'intention2', 'start'] },
 };
+INTRO_VARIANTS.standing = { forMinutes: 30, keys: ['standArrive', 'standKnees', 'breath', 'safety', 'standAhead', 'start'] };
 export const CLOSE_VARIANTS = {
   short:  { forMinutes: 10, keys: ['enter', 'out1', 'out2', 'line'] },
   medium: { forMinutes: 20, keys: ['enter', 'scan1', 'scan2', 'out1', 'out2', 'line'] },

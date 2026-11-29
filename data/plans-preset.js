@@ -238,7 +238,7 @@ export const STARTER_PATH = [
 // Shown first on the home screen; not offered by the end-of-session suggestion.
 export const FEATURED = [
   {
-    id: 'qigong-joints', minutes: 33, level: 0, featured: true,
+    id: 'qigong-joints', minutes: 33, level: 0, featured: true, intro: 'standing',
     name: { he: "צ'יגונג וחימום מפרקים", ru: 'Цигун и суставная разминка', en: 'Qigong and joint warm-up' },
     desc: {
       he: "שיעור בעמידה: הרגשת הקרקע, ניקוי ערוצי האנרגיה, ז'גונקה, שמיניות במפרקים, ואחריהם תרגילי צ'יגונג: ילד קטן מתפלל לבודהה, בודהה גדול, עגור שותה מים ומערבולת הדרקון.",

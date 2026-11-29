@@ -214,7 +214,7 @@ export class Player {
   get level() { return NARR_LEVELS.includes(this.st.narration) ? this.st.narration : 'full'; }
   get nlang() { return this.nar.lang || this.lang; }
   minutes() { return this.totalAll / 60; }
-  introItems() { return introSeq({ lang: this.nlang, level: this.level, minutes: this.minutes() }); }
+  introItems() { return introSeq({ lang: this.nlang, level: this.level, minutes: this.minutes(), intro: this.plan.preset?.intro }); }
 
   start() {
     this.anim.start();

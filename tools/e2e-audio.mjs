@@ -98,7 +98,7 @@ async function expectedIds(planId) {
   const plan = ALL_PRESETS.find((p) => p.id === planId);
   const minutes = planSeconds(plan.items, 5, 1) / 60;
   const dur = (id) => { const d = ffprobeDuration(filePath(id)); return d > 0 ? d : estDur(segText(id, 'he')); };
-  const intro = introSeq({ lang: 'he', level: 'full', minutes }).map((x) => x.id);
+  const intro = introSeq({ lang: 'he', level: 'full', minutes, intro: plan.intro }).map((x) => x.id);
   const s0 = slots(plan.items)[0];
   const r = slotPlan({ lang: 'he', level: 'full', poseId: s0.pose.id, side: s0.side, sides: s0.sides, hold: s0.hold, lvl: s0.level, dur, announced: false, lastSavasana: false, minutes });
   const first = r.events.filter((e) => e.t <= 0.01).flatMap((e) => e.items.map((x) => x.id));
