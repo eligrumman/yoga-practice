@@ -295,6 +295,16 @@ export default async function figureTests(ok) {
       ok(Es[0].J.toeR[1] <= 6, `eagle L0 toes of the wrapped leg touch the floor or block (${Es[0].J.toeR[1].toFixed(1)} cm)`);
       ok(Es[1].J.toeR[1] >= 12 && Es[2].J.toeR[1] >= 8, 'eagle L1 and L2 wrapped foot is off the floor');
       ok(Es[2].J.toeR[0] < Es[2].J.ankleL[0] - 8 && Es[2].J.ankleR[1] > Es[2].J.ankleL[1] + 8 && Es[2].J.ankleR[1] < Es[2].J.kneeL[1], 'eagle L2 foot hooks behind the standing calf');
+      // L2: the wrapped foot hangs behind the standing calf, the toes reach its inner side (z near the standing leg) and the foot does not pass through the calf
+      {
+        const segD = (p, a, b) => { p = p.slice(0, 3); a = a.slice(0, 3); b = b.slice(0, 3); const ab = sub3(b, a), ap = sub3(p, a); const t = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1))); return [len3(sub3(p, [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]])), t]; };
+        const sh = Es[2].prims.find((p) => p.id === 'shankL').pts, ft = [...Es[2].prims.find((p) => p.id === 'footR').pts, ...Es[2].prims.find((p) => p.id === 'toesR').pts];
+        let clear = 1e9;
+        for (const q of ft) for (let i = 0; i < sh.length - 1; i++) { const [d, t] = segD(q, sh[i], sh[i + 1]); clear = Math.min(clear, d - (sh[i][3] + (sh[i + 1][3] - sh[i][3]) * t) - q[3]); }
+        ok(clear >= -0.5, `eagle L2 wrapped foot does not pass through the standing calf (clearance ${clear.toFixed(1)})`);
+        ok(Es[2].J.toeR[0] < Es[2].J.ankleR[0] - 6, `eagle L2 wrapped toes tuck back behind the ankle (toe x ${Es[2].J.toeR[0].toFixed(1)}, ankle x ${Es[2].J.ankleR[0].toFixed(1)})`);
+        ok(Math.abs(Es[2].J.toeR[2]) <= 10, `eagle L2 wrapped toes end beside the standing calf, not kicked out sideways (toe z ${Es[2].J.toeR[2].toFixed(1)})`);
+      }
       const wd = (l) => len3(sub3(Es[l].J.wristR, Es[l].J.wristL));
       ok(wd(2) <= 8 && wd(1) <= 14 && wd(0) >= 25, `eagle wrists come together by level (L0 ${wd(0).toFixed(0)}, L1 ${wd(1).toFixed(0)}, L2 ${wd(2).toFixed(0)} cm)`);
       ok(Es[0].J.pelvis[1] > Es[1].J.pelvis[1] + 3 && Es[1].J.pelvis[1] > Es[2].J.pelvis[1] + 3, 'eagle sits deeper at each level');

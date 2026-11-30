@@ -1,0 +1,43 @@
+<!doctype html><meta charset=utf-8><title>shots</title>
+<link rel=stylesheet href="../css/style.css">
+<style>
+body{font:11px sans-serif;margin:4px;background:#fff}
+.g{display:grid;gap:2px}
+.c{border:1px solid #ccc;position:relative}
+.c svg,.c img{width:100%;display:block;background:#fff}
+.h{position:absolute;left:2px;top:2px;font-size:10px;color:#555}
+</style><div class=g id=g></div>
+<script type=module>
+// Evidence renderer (real animation pipeline): ?p=pose&l=0,1,2&mode=2d|3d&n=1 (frames per loop; n>1 samples one full cycle of seq/alt motion) &m=1 mirrored &w=cell px
+import { POSES } from '../data/poses.js';
+import { attachSpecs } from '../js/specs.js';
+import { Animator, poseFrames } from '../js/figure.js';
+import { Renderer2D, fitView } from '../js/figure2d.js';
+const q = new URLSearchParams(location.search);
+const ids = (q.get('p') || 'eagle').split(','), lv = (q.get('l') || '0,1,2').split(',').map(Number);
+const n = +(q.get('n') || 1), mode = q.get('mode') || '2d', mir = !!q.get('m'), W = +(q.get('w') || 300);
+await attachSpecs(POSES);
+const g = document.getElementById('g'); g.style.gridTemplateColumns = `repeat(${n},${W}px)`;
+let r3 = null, host = null;
+if (mode === '3d') {
+  const G = await import('../js/figure3d.js'); const THREE = await G.loadThree();
+  host = document.createElement('div'); host.style.cssText = `width:${W}px;height:${Math.round(W * 1.15)}px;position:fixed;left:-9999px;top:0`; document.body.append(host);
+  r3 = new G.Renderer3D(host, THREE, { floor: true }); r3.resize();
+}
+const fake = { draw() {}, dispose() {} };
+for (const id of ids) for (const l of lv) {
+  const pose = POSES.find((p) => p.id === id); const P = poseFrames(pose, l);
+  const an = new Animator(fake); an.set(pose, l, { mirror: mir, mode: 'once', intro: 2.8 });
+  const c = an.cfg, period = c.seq ? c.seq.reduce((s, x) => s + x.dur, 0) : c.alt ? 10 : 1, t0 = 0.25 + 2.8;
+  const fs = []; for (let k = 0; k < n; k++) fs.push(an.frameAt(t0 + (period * k) / n).f);
+  const cam = q.get('az') ? { ...P.camera, az: +q.get('az') } : P.camera;
+  const view = fitView([c.hold, c.alt, ...(c.seq || []).map((s) => s.frame), ...fs].filter(Boolean), cam);
+  fs.forEach((f, k) => {
+    const d = document.createElement('div'); d.className = 'c'; g.append(d);
+    const lab = `<div class=h>${id} L${l}${n > 1 ? ' ' + k + '/' + n : ''}${mir ? ' mir' : ''}</div>`;
+    if (mode === '3d') { r3.draw(f, { props: c.props, e: 1, cam }); r3.renderNow(); d.innerHTML = lab + `<img src="${r3.canvas.toDataURL()}">`; }
+    else { d.innerHTML = lab + '<svg class=fig></svg>'; new Renderer2D(d.querySelector('svg')).draw(f, { props: c.props, view, e: 1 }); }
+  });
+}
+window.DONE = 1;
+</script>
