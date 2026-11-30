@@ -1,7 +1,10 @@
 {
   "id": "qg-crane",
   "format": 1,
-  "camera": {"az":14,"el":6},
+  "camera": {
+    "az": 14,
+    "el": 6
+  },
   "start": {
     "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
     "spine1": [0, 0, 0],
@@ -45,12 +48,202 @@
         "kneeL": [0, 0, 9.6],
         "ankleL": [0, 0, 5.6]
       },
-      "alt": {
-        "spine3": [0, 0, 0],
-        "neck": [0, 0, 40],
-        "head": [0, 0, 8]
-      },
-      "props": []
+      "props": [],
+      "seq": [
+        {
+          "name": "loop-1",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 0],
+            "spine3": [0, 0, -3.2],
+            "neck": [0, 0, 32],
+            "head": [0, 0, -30.4],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-2",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 1.4],
+            "spine3": [0, 0, -1.1],
+            "neck": [0, 0, 36.9],
+            "head": [0, 0, -25.7],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-3",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 2],
+            "spine3": [0, 0, -0.2],
+            "neck": [0, 0, 39],
+            "head": [0, 0, -14.4],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-4",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 1.4],
+            "spine3": [0, 0, -1.1],
+            "neck": [0, 0, 36.9],
+            "head": [0, 0, -3.1],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-5",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 0],
+            "spine3": [0, 0, -3.2],
+            "neck": [0, 0, 32],
+            "head": [0, 0, 1.6],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-6",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -1.4],
+            "spine3": [0, 0, -5.3],
+            "neck": [0, 0, 27.1],
+            "head": [0, 0, -3.1],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-7",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -2],
+            "spine3": [0, 0, -6.2],
+            "neck": [0, 0, 25],
+            "head": [0, 0, -14.4],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        },
+        {
+          "name": "loop-8",
+          "dur": 1.5,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -1.4],
+            "spine3": [0, 0, -5.3],
+            "neck": [0, 0, 27.1],
+            "head": [0, 0, -25.7],
+            "shoulderR": [12, 0, -16.4],
+            "elbowR": [0, 0, 8.4],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 4],
+            "kneeR": [0, 0, 9.6],
+            "ankleR": [0, 0, 5.6],
+            "shoulderL": [12, 0, -16.4],
+            "elbowL": [0, 0, 8.4],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 4],
+            "kneeL": [0, 0, 9.6],
+            "ankleL": [0, 0, 5.6]
+          }
+        }
+      ],
+      "loop": "smooth"
     },
     {
       "level": 1,
@@ -74,12 +267,202 @@
         "kneeL": [0, 0, 12],
         "ankleL": [0, 0, 7]
       },
-      "alt": {
-        "spine3": [0, 0, 0],
-        "neck": [0, 0, 50],
-        "head": [0, 0, 10]
-      },
-      "props": []
+      "props": [],
+      "seq": [
+        {
+          "name": "loop-1",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 0],
+            "spine3": [0, 0, -4],
+            "neck": [0, 0, 40],
+            "head": [0, 0, -38],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-2",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 2.1],
+            "spine3": [0, 0, -1.2],
+            "neck": [0, 0, 47.1],
+            "head": [0, 0, -31],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-3",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 3],
+            "spine3": [0, 0, 0],
+            "neck": [0, 0, 50],
+            "head": [0, 0, -14],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-4",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 2.1],
+            "spine3": [0, 0, -1.2],
+            "neck": [0, 0, 47.1],
+            "head": [0, 0, 3],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-5",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 0],
+            "spine3": [0, 0, -4],
+            "neck": [0, 0, 40],
+            "head": [0, 0, 10],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-6",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -2.1],
+            "spine3": [0, 0, -6.8],
+            "neck": [0, 0, 32.9],
+            "head": [0, 0, 3],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-7",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -3],
+            "spine3": [0, 0, -8],
+            "neck": [0, 0, 30],
+            "head": [0, 0, -14],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-8",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -2.1],
+            "spine3": [0, 0, -6.8],
+            "neck": [0, 0, 32.9],
+            "head": [0, 0, -31],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        }
+      ],
+      "loop": "smooth"
     },
     {
       "level": 2,
@@ -103,12 +486,202 @@
         "kneeL": [0, 0, 12],
         "ankleL": [0, 0, 7]
       },
-      "alt": {
-        "spine3": [0, 0, 0],
-        "neck": [0, 0, 50],
-        "head": [0, 0, 10]
-      },
-      "props": []
+      "props": [],
+      "seq": [
+        {
+          "name": "loop-1",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 0],
+            "spine3": [0, 0, -4],
+            "neck": [0, 0, 40],
+            "head": [0, 0, -38],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-2",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 2.1],
+            "spine3": [0, 0, -1.2],
+            "neck": [0, 0, 47.1],
+            "head": [0, 0, -31],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-3",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 3],
+            "spine3": [0, 0, 0],
+            "neck": [0, 0, 50],
+            "head": [0, 0, -14],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-4",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 2.1],
+            "spine3": [0, 0, -1.2],
+            "neck": [0, 0, 47.1],
+            "head": [0, 0, 3],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-5",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, 0],
+            "spine3": [0, 0, -4],
+            "neck": [0, 0, 40],
+            "head": [0, 0, 10],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-6",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -2.1],
+            "spine3": [0, 0, -6.8],
+            "neck": [0, 0, 32.9],
+            "head": [0, 0, 3],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-7",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -3],
+            "spine3": [0, 0, -8],
+            "neck": [0, 0, 30],
+            "head": [0, 0, -14],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        },
+        {
+          "name": "loop-8",
+          "dur": 1.25,
+          "frame": {
+            "pelvis": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+            "spine1": [0, 0, 0],
+            "spine2": [0, 0, -2.1],
+            "spine3": [0, 0, -6.8],
+            "neck": [0, 0, 32.9],
+            "head": [0, 0, -31],
+            "shoulderR": [15, 0, -20],
+            "elbowR": [0, 0, 10],
+            "wristR": [0, 0, 0],
+            "hipR": [0, 0, 5],
+            "kneeR": [0, 0, 12],
+            "ankleR": [0, 0, 7],
+            "shoulderL": [15, 0, -20],
+            "elbowL": [0, 0, 10],
+            "wristL": [0, 0, 0],
+            "hipL": [0, 0, 5],
+            "kneeL": [0, 0, 12],
+            "ankleL": [0, 0, 7]
+          }
+        }
+      ],
+      "loop": "smooth"
     }
   ]
 }

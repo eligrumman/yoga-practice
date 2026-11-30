@@ -3,7 +3,7 @@
 import { POSES } from '../data/poses.js';
 import { poseFrames } from '../js/figure.js';
 import { attachSpecs } from '../js/specs.js';
-import { solve, primBox, zeroFrame, swapLR, validateFrame, JOINTS, blockBoxes, blendFrames } from '../js/rig.js';
+import { solve, primBox, zeroFrame, swapLR, validateFrame, JOINTS, blockBoxes, blendFrames, splineFrames } from '../js/rig.js';
 import { fitView, framesBounds, VBH, FLOOR } from '../js/figure2d.js';
 import { readFileSync } from 'node:fs';
 
@@ -455,6 +455,62 @@ export default async function figureTests(ok) {
   for (const id of ['warrior-1', 'warrior-2', 'extended-side-angle', 'high-lunge', 'low-lunge']) {
     const P = POSES.find((q) => q.id === id);
     for (const l of ALL) { const S = solve(poseFrames(P, l).hold); const d = Math.hypot(S.J.kneeR[0] - S.J.ankleR[0], S.J.kneeR[2] - S.J.ankleR[2]); ok(d <= 8, `${id} L${l} front knee over ankle (${d.toFixed(1)})`); ok(S.feet.R.n[1] < -0.97, `${id} L${l} front sole flat`); }
+  }
+  // ---- qigong looping paths (smooth closed spline through >= 3 keyframes): figure-8 / circle shape, calm, grounded, L0 smaller
+  {
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const trace = (id, l, pt, mir = 0, S = 240) => {
+      const P = poseFrames(POSES.find((q) => q.id === id), l), fr = P.seq.map((s) => (mir ? swapLR(s.frame) : s.frame)), n = fr.length, out = [], sols = [];
+      for (let k = 0; k < S; k++) { const u = (k / S) * n, i = Math.floor(u), sl = solve(splineFrames(fr, i, u - i)); out.push(pt(sl.J, sl, mir)); sols.push(sl); }
+      return { out, sols, P, fr };
+    };
+    const ext = (pts, a) => Math.max(...pts.map((p) => p[a])) - Math.min(...pts.map((p) => p[a]));
+    const crossings = (pts, a, b) => { // places where two far-apart parts of the closed path meet (self-crossing of an 8): groups of samples closer than 0.45 cm
+      const n = pts.length, hit = [];
+      for (let i = 0; i < n; i++) for (let j = i + n / 8; j < n - n / 8 + i && j < n; j++) if (Math.hypot(pts[i][a] - pts[j][a], pts[i][b] - pts[j][b]) < 0.45) hit.push(i);
+      let groups = 0; hit.sort((x, y) => x - y); hit.forEach((h, k) => { if (k === 0 || h - hit[k - 1] > n / 16) groups++; });
+      if (groups > 1 && hit[0] < n / 16 && hit[hit.length - 1] > n - n / 16) groups--; // wrap
+      return Math.round(groups / 2); // each crossing is passed twice
+    };
+    const mid = (J) => J.hipR.map((v, i) => (v + J.hipL[i]) / 2);
+    const T = { 'qg-pelvis-eight': [mid, 8, 2, 1, 0, 8], 'qg-dragon': [mid, 0, 0, 0, 2, 4], 'qg-knee-eight': [(J, S, m) => J[m ? 'kneeL' : 'kneeR'], 8, 6, 1, 1, 6], 'qg-foot-boat': [(J, S, m) => J[m ? 'toeL' : 'toeR'], 8, 3, 1, 1, 3], 'qg-crane': [(J, S) => { const b = primBox(S.prims.find((p) => p.id === 'h_nose')); return [(b.xl + b.xh) / 2, (b.lo + b.hi) / 2, (b.zl + b.zh) / 2]; }, 0, 0, 0, 1, 3] };
+    const AX = { 'qg-pelvis-eight': [2, 0], 'qg-dragon': [2, 0], 'qg-knee-eight': [2, 1], 'qg-foot-boat': [2, 1], 'qg-crane': [0, 1] }; // projection axes that show the shape
+    const amp = {};
+    for (const id of Object.keys(T)) {
+      const [pt] = T[id], [a, b] = AX[id];
+      for (const l of ALL) for (const mir of (id === 'qg-knee-eight' || id === 'qg-foot-boat' ? [0, 1] : [0])) {
+        const { out, sols, P, fr } = trace(id, l, pt, mir);
+        const tag = `${id} L${l}${mir ? ' mirrored' : ''}`;
+        ok(P.loop === 'smooth' && P.seq.length >= 3 && !P.alt, `${tag}: looping path with ${P.seq.length} keyframes (>= 3)`);
+        const total = P.seq.reduce((s, q) => s + q.dur, 0);
+        ok(total >= 10 && total <= 14.1, `${tag}: slow calm loop (${total.toFixed(1)} s per cycle)`);
+        // continuity: no jump between neighbouring spline samples, and it closes on itself
+        const stepMax = Math.max(...out.map((p, i) => Math.hypot(p[a] - out[(i + 1) % out.length][a], p[b] - out[(i + 1) % out.length][b])));
+        ok(stepMax < 2.0, `${tag}: path is continuous and closed (max step ${stepMax.toFixed(2)} cm per 1/240 cycle)`);
+        // the loop passes through the pose hold frame (seq starts on the hold), no jump when the hold ends
+        ok(len3(sub3(solve(fr[0]).J.head, solve(mir ? swapLR(P.hold) : P.hold).J.head)) < 0.05, `${tag}: loop starts on the hold frame`);
+        // grounded: standing foot stays flat on the floor, nothing below the floor, no floating
+        const standing = id === 'qg-knee-eight' || id === 'qg-foot-boat' ? (mir ? 'R' : 'L') : null;
+        const feet = standing ? [standing] : ['R', 'L'];
+        const minY = Math.min(...sols.flatMap((s) => s.prims.map((p) => primBox(p).lo)));
+        ok(minY > -0.01, `${tag}: nothing below the floor along the whole path`);
+        const lo = (sl, f) => Math.min(...sl.prims.filter((p) => p.id === 'foot' + f || p.id === 'toes' + f).map((p) => primBox(p).lo));
+        ok(sols.every((sl) => feet.every((f) => lo(sl, f) <= 3.0)), `${tag}: planted feet stay on the floor (sole within 3 cm of it all along; no floating)`);
+        const x0 = sols[0].J['ankle' + feet[0]]; // planted foot does not slide
+        ok(sols.every((s) => feet.every((f) => Math.hypot(s.J['ankle' + f][0] - sols[0].J['ankle' + f][0], s.J['ankle' + f][2] - sols[0].J['ankle' + f][2]) < 1.5)) && !!x0, `${tag}: planted feet do not slide`);
+        if (id === 'qg-pelvis-eight' || id === 'qg-knee-eight' || id === 'qg-foot-boat') ok(crossings(out, a, b) === 1, `${tag}: path crosses itself once (a figure-8, ${crossings(out, a, b)} crossing)`);
+        else ok(crossings(out, a, b) === 0, `${tag}: path is a simple closed loop (${crossings(out, a, b)} crossings)`);
+        if (id === 'qg-dragon') ok(Math.abs(ext(out, 0) - ext(out, 2)) < 0.15 * ext(out, 0), `${tag}: circle, as wide as deep (${ext(out, 0).toFixed(1)} x ${ext(out, 2).toFixed(1)} cm)`);
+        if (id === 'qg-pelvis-eight') ok(ext(out, 2) > 1.4 * ext(out, 0) && ext(out, 0) > 1.5, `${tag}: horizontal 8 (wider ${ext(out, 2).toFixed(1)} than long ${ext(out, 0).toFixed(1)} cm)`);
+        if (id === 'qg-knee-eight' || id === 'qg-foot-boat') ok(ext(out, 2) > ext(out, 1) && ext(out, 1) > 3, `${tag}: 8 lies on its side in the frontal plane (${ext(out, 2).toFixed(1)} x ${ext(out, 1).toFixed(1)} cm)`);
+        if (id === 'qg-crane') ok(ext(out, 0) > 4 && ext(out, 1) > 4, `${tag}: chin loop is open in both directions (${ext(out, 0).toFixed(1)} x ${ext(out, 1).toFixed(1)} cm)`);
+        (amp[id] ||= {})[`${l}${mir}`] = Math.hypot(ext(out, a), ext(out, b));
+      }
+      ok(amp[id]['00'] < amp[id]['10'] && amp[id]['10'] <= amp[id]['20'] + 1e-6, `${id}: L0 smaller than L1 and L2 (${amp[id]['00'].toFixed(1)} < ${amp[id]['10'].toFixed(1)} <= ${amp[id]['20'].toFixed(1)} cm)`);
+    }
+    // spline basics: passes through keyframes, matches at the wrap
+    const Pq = poseFrames(POSES.find((q) => q.id === 'qg-pelvis-eight'), 1), fq = Pq.seq.map((s) => s.frame);
+    ok(fq.every((f, i) => len3(sub3(solve(splineFrames(fq, i, 0)).J.head, solve(f).J.head)) < 1e-9) && len3(sub3(solve(splineFrames(fq, fq.length - 1, 1)).J.head, solve(fq[0]).J.head)) < 1e-9, 'splineFrames hits every keyframe and wraps to the first');
   }
 }
 

@@ -156,6 +156,21 @@ export function blendFrames(a, b, u, { stagger = true } = {}) {
   return o;
 }
 
+// Closed uniform Catmull-Rom through a list of frames (a continuous looping path with no stop at the keyframes).
+// i = segment (frames[i] -> frames[i+1], wraps), t = 0..1 inside it. Passes exactly through every keyframe.
+export function splineFrames(frames, i, t) {
+  const n = frames.length, F = (k) => frames[((k % n) + n) % n];
+  const p0 = F(i - 1), p1 = F(i), p2 = F(i + 1), p3 = F(i + 2);
+  const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+  const o = zeroFrame();
+  for (let k = 0; k < 3; k++) {
+    o.pelvis.pos[k] = cr(p0.pelvis.pos[k], p1.pelvis.pos[k], p2.pelvis.pos[k], p3.pelvis.pos[k]);
+    o.pelvis.rot[k] = cr(p0.pelvis.rot[k], p1.pelvis.rot[k], p2.pelvis.rot[k], p3.pelvis.rot[k]);
+    for (const j of JOINTS) if (j !== 'pelvis') o[j][k] = cr(p0[j][k], p1[j][k], p2[j][k], p3[j][k]);
+  }
+  return o;
+}
+
 // ---------------------------------------------------------------- forward kinematics
 const D = DIMS;
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

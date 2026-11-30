@@ -1,7 +1,7 @@
 // Figure facade: one API (Figure / Animator / renderStatic / poseFrames) over the shared rig (rig.js),
 // the SVG renderer (figure2d.js) and the optional three.js renderer (figure3d.js).
 // Motion data comes from pose.spec (poses/<id>.json, attached by specs.js). The same frames drive 2D and 3D.
-import { blendFrames, swapLR, solve, fullFrame } from './rig.js';
+import { blendFrames, swapLR, solve, fullFrame, splineFrames } from './rig.js';
 import { Renderer2D, fitView } from './figure2d.js';
 
 export { FLOOR, VBW, VBH } from './figure2d.js';
@@ -22,7 +22,7 @@ export function poseFrames(pose, level = 1) {
   if (!spec) throw new Error(`pose ${pose.id}: spec not loaded (call attachSpecs first)`);
   const L = spec.levels[level] || spec.levels[1];
   return {
-    start: spec.start, hold: L.hold, frame: L.hold, alt: L.altFull || null, seq: L.seqFull || null,
+    start: spec.start, hold: L.hold, frame: L.hold, alt: L.altFull || null, seq: L.seqFull || null, loop: L.loop || null,
     props: L.props, camera: L.camera || spec.camera,
   };
 }
@@ -175,7 +175,7 @@ export class Animator {
     const view = viewFor(pose, level, mirror);
     // the hold view can be zoomed in far more than the standing start frame fits: ease the framing from the start view to the hold view
     const sv = fitView([fullFrame(start)], P.camera, { maxScale: 1.45 });
-    this.cfg = { start: fullFrame(start), hold, alt, seq, props, mode, intro, view, startView: sv.scale < view.scale || sv.base !== view.base ? sv : null, cam: P.camera };
+    this.cfg = { start: fullFrame(start), hold, alt, seq, loop: P.loop, props, mode, intro, view, startView: sv.scale < view.scale || sv.base !== view.base ? sv : null, cam: P.camera };
     this.time = 0;
     this.frame(0);
   }
@@ -204,7 +204,8 @@ export class Animator {
         let t = ((time - t0) % total + total) % total, i = 0;
         while (i < c.seq.length - 1 && t >= c.seq[i].dur) t -= c.seq[i++].dur;
         const a = c.seq[i], b = c.seq[(i + 1) % c.seq.length];
-        f = blendFrames(a.frame, b.frame, smooth(t / a.dur));
+        // loop: 'smooth' = one continuous closed curve through the keyframes (figure-8 / circle paths); default = ease between steps
+        f = c.loop === 'smooth' ? splineFrames(c.seq.map((s) => s.frame), i, t / a.dur) : blendFrames(a.frame, b.frame, smooth(t / a.dur));
       }
     }
     // flow pose (cat-cow): once in the pose, alternate hold <-> alt, one half-cycle every 5 s
