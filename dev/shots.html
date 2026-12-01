@@ -17,7 +17,7 @@ const q = new URLSearchParams(location.search);
 const ids = (q.get('p') || 'eagle').split(','), lv = (q.get('l') || '0,1,2').split(',').map(Number);
 const n = +(q.get('n') || 1), mode = q.get('mode') || '2d', mir = !!q.get('m'), W = +(q.get('w') || 300);
 await attachSpecs(POSES);
-const g = document.getElementById('g'); g.style.gridTemplateColumns = `repeat(${n},${W}px)`;
+const g = document.getElementById('g'); g.style.gridTemplateColumns = `repeat(${+(q.get('cols') || n)},${W}px)`;
 let r3 = null, host = null;
 if (mode === '3d') {
   const G = await import('../js/figure3d.js'); const THREE = await G.loadThree();

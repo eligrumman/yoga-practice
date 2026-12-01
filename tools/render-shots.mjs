@@ -8,7 +8,7 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2); const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const AZ = arg('--az', ''), W = arg('--w', '300');
+const COLS = arg('--cols', ''), AZ = arg('--az', ''), W = arg('--w', '300');
 const OUT = arg('--out', 'shots'), P = arg('--p', 'eagle'), L = arg('--l', '0,1,2'), MODE = arg('--mode', 'both'), N = +arg('--n', 1), M = arg('--m', ''), TAG = arg('--name', P.split(',')[0] + '-' + (N > 1 ? 'strip' : 'montage'));
 const pw = (() => { for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', '/Users/user/Laor/.ds-sync/node_modules/playwright'].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } } throw new Error('playwright not found'); })();
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -21,7 +21,7 @@ let browser; try { browser = await pw.chromium.launch({ args: glArgs }); } catch
 for (const mode of MODE === 'both' ? ['2d', '3d'] : [MODE]) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   page.on('pageerror', (e) => console.log('pageerror', e.message)); page.on('console', (m) => m.type() === 'error' && console.log('console', m.text()));
-  await page.goto(`${base}dev/shots.html?p=${P}&l=${L}&mode=${mode}&n=${N}${M ? '&m=1' : ''}${AZ ? '&az=' + AZ : ''}&w=${W}`);
+  await page.goto(`${base}dev/shots.html?p=${P}&l=${L}&mode=${mode}&n=${N}${M ? '&m=1' : ''}${AZ ? '&az=' + AZ : ''}${COLS ? '&cols=' + COLS : ''}&w=${W}`);
   await page.waitForFunction('window.DONE', null, { timeout: 60000 }); await page.waitForTimeout(300);
   const f = join(OUT, `${TAG}-${mode}.png`); await page.screenshot({ path: f, fullPage: true }); console.log(f); await page.close();
 }

@@ -273,6 +273,16 @@ export default async function figureTests(ok) {
         ok(H.heelL[1] - W.heelL[1] >= 10 && footAng(W) - footAng(H) >= 30, `warrior-1 vs high-lunge L${l}: back heel height and back foot angle clearly differ`);
       }
     }
+    // 2026-12-01 audit fixes: wide-legged-fold L2 clasp, pigeon L1/L2 camera, savasana L2 arms away
+    {
+      const wl = solve(poseFrames(POSES.find((q) => q.id === 'wide-legged-fold'), 2).hold).J;
+      ok(Math.abs(wl.wristR[2]) < 6 && Math.abs(wl.wristL[2]) < 6, `wide-legged-fold L2 clasped wrists meet near the midline (z ${wl.wristR[2].toFixed(1)} / ${wl.wristL[2].toFixed(1)})`);
+      ok(wl.wristR[2] * wl.wristL[2] < 0, 'wide-legged-fold L2 arms do not cross into an X (each wrist stays on its own side)');
+      ok(wl.wristR[1] > wl.shoulderR[1] + 20, `wide-legged-fold L2 clasped arms reach up over the back (${(wl.wristR[1] - wl.shoulderR[1]).toFixed(1)} cm above the shoulder)`);
+      for (const l of [1, 2]) { const c = poseFrames(POSES.find((q) => q.id === 'pigeon'), l).camera; ok(c && c.az >= 100 && c.az <= 150, `pigeon L${l} camera looks from the front so the front shin and rear leg are visible (az ${c && c.az})`); }
+      const sv = [1, 2].map((l) => solve(poseFrames(POSES.find((q) => q.id === 'savasana'), l).hold).J);
+      ok(Math.abs(sv[1].wristR[2]) - Math.abs(sv[0].wristR[2]) > 8, `savasana L2 arms rest further from the body than L1 (wrist z ${sv[1].wristR[2].toFixed(1)} vs ${sv[0].wristR[2].toFixed(1)})`);
+    }
     // eagle: right leg wraps over the standing left leg (thigh crosses, L2 foot hooked behind the calf), arms cross (right under left), levels differ
     {
       const eg = POSES.find((q) => q.id === 'eagle');
