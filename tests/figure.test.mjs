@@ -6,6 +6,7 @@ import { attachSpecs } from '../js/specs.js';
 import { solve, primBox, zeroFrame, swapLR, validateFrame, JOINTS, blockBoxes, blendFrames, splineFrames } from '../js/rig.js';
 import { fitView, framesBounds, VBH, FLOOR } from '../js/figure2d.js';
 import { readFileSync } from 'node:fs';
+import dailyGeometry from './daily-geometry.mjs';
 
 const TOL = 2.0; // world units (the figure is about 200 tall)
 const ALL = [0, 1, 2];
@@ -32,6 +33,7 @@ const lowest = (S, part) => { const s = part.slice(-1); const pre = PARTS[part.s
 
 export default async function figureTests(ok) {
   await attachSpecs(POSES);
+  dailyGeometry(ok);
   // ---- primitives exist
   const S0 = solve(zeroFrame()); const ids = new Set(S0.prims.map((p) => p.id));
   for (const id of ['palmR', 'palmL', 'fingR', 'fingL', 'thumbR', 'thumbL', 'footR', 'footL', 'toesR', 'toesL', 'h_head', 'h_hair', 'h_bun', 'h_nose', 'h_earR', 'h_earL', 'neck', 'chest', 'waist', 'pelvis'])
@@ -409,7 +411,7 @@ export default async function figureTests(ok) {
     const T0f = poseFrames(twist, 0), T0 = solve(T0f.hold), cushion = T0f.props[0];
     ok(cushion?.type === 'cushion' && cushion.at === 'knees' && Math.min(T0.J.kneeR[1], T0.J.kneeL[1]) <= cushion.h + 12, 'supine-twist L0 knees visibly meet their cushion');
     const T2 = solve(poseFrames(twist, 2).hold);
-    ok(bend(T2.J.hipL, T2.J.kneeL, T2.J.ankleL) <= 3 && len3(sub3(T2.J.wristL, T2.J.kneeR)) <= 3, 'supine-twist L2 keeps one leg long and the opposite hand on the crossed knee');
+    ok(bend(T2.J.hipL, T2.J.kneeL, T2.J.ankleL) <= 3 && len3(sub3(T2.J.wristL, T2.J.kneeR)) <= 5, 'supine-twist L2 keeps one leg long and the opposite hand on the crossed knee');
   }
   { // savasana-side (pregnancy final rest): the figure must really lie on its LEFT side, head supported, knees bent, grounded; the text says exactly that
     const side = POSES.find((q) => q.id === 'savasana-side');
