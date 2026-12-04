@@ -2,7 +2,7 @@
 // Called from tests/figure.test.mjs. Needs attachSpecs(POSES) to have run.
 import { POSES } from '../data/poses.js';
 import { poseFrames } from '../js/figure.js';
-import { solve } from '../js/rig.js';
+import { solve, primBox } from '../js/rig.js';
 import { interpen, contacts } from '../tools/audit-figures.mjs';
 
 export default function dailyGeometry(ok) {
@@ -50,4 +50,31 @@ export default function dailyGeometry(ok) {
   // happy baby: knees spread wider; elbows outside the knees
   const hb = [0, 1, 2].map((l) => solved('happy-baby', l).J), kw = hb.map((J) => Math.abs(J.kneeR[2] - J.kneeL[2]));
   ok(kw[1] > kw[0] + 6 && kw[2] > kw[1] + 6, `happy-baby: knees spread wider at each level (${f1(kw)} cm)`);
+  // 2026-12-04 happy baby: hands really hold the shins (L0) / outer feet (L1, L2); shins near vertical; knees wider than the shoulders; head and sacrum down
+  const hbS = [0, 1, 2].map((l) => solved('happy-baby', l)), dst = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const gripDist = (S, l, s) => {
+    const J = S.J, sg = s === 'R' ? 1 : -1, K = J['knee' + s], A = J['ankle' + s], T = J['toe' + s], H = J['heel' + s];
+    const palm = [0, 1, 2].map((i) => J['wrist' + s][i] + 0.4 * (J['fingers' + s][i] - J['wrist' + s][i]));
+    const tg = l === 0 ? [0, 1, 2].map((i) => K[i] + 0.4 * (A[i] - K[i]) + (i === 2 ? 6.5 * sg : 0))
+      : [0, 1, 2].map((i) => ((T[i] + H[i]) / 2 + H[i]) / 2 + (i === 2 ? 6 * sg : 0));
+    return dst(palm, tg);
+  };
+  const hbLow = (S, ids) => Math.min(...S.prims.filter((p) => ids.includes(p.id)).map((p) => primBox(p).lo));
+  for (const l of [0, 1, 2]) {
+    const S = hbS[l], J = S.J;
+    for (const s of ['R', 'L']) {
+      const d = gripDist(S, l, s);
+      ok(d <= 3, `happy-baby L${l} ${s}: palm on the ${l === 0 ? 'shin' : 'outer foot'} grip point (${d.toFixed(2)} cm <= 3)`);
+      const sh = [J['ankle' + s][0] - J['knee' + s][0], J['ankle' + s][1] - J['knee' + s][1], J['ankle' + s][2] - J['knee' + s][2]];
+      const ang = Math.acos(sh[1] / Math.hypot(...sh)) * 180 / Math.PI;
+      ok(ang <= 22 && sh[1] > 0, `happy-baby L${l} ${s}: shin near vertical, pointing up (${ang.toFixed(1)} deg from vertical, <= 22)`);
+    }
+    const kw = Math.abs(J.kneeR[2] - J.kneeL[2]), shw = Math.abs(J.shoulderR[2] - J.shoulderL[2]);
+    ok(kw > shw + 5, `happy-baby L${l}: knees wider than the shoulders (${kw.toFixed(1)} vs ${shw.toFixed(1)} cm)`);
+    const hl = hbLow(S, ['h_hair', 'h_head', 'h_bun']), pl = hbLow(S, ['pelvis']);
+    ok(hl <= 3, `happy-baby L${l}: head rests on the floor (lowest head point y ${hl.toFixed(1)} <= 3)`);
+    ok(pl <= 3, `happy-baby L${l}: sacrum rests on the floor (lowest pelvis point y ${pl.toFixed(1)} <= 3)`);
+    const cm = poseFrames(get('happy-baby'), l).camera;
+    ok(cm && Math.abs(((cm.az % 360) + 360) % 360 - 325) < 30 && cm.el >= 4, `happy-baby L${l}: camera looks at the face from the side, face in profile (az ${cm && cm.az}, el ${cm && cm.el})`);
+  }
 }
