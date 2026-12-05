@@ -1,5 +1,6 @@
 // 2026-12-02 daily: supine-twist, happy-baby, cat / cow / cat-cow (levels distinct, no overlap, contacts, shape).
 // Called from tests/figure.test.mjs. Needs attachSpecs(POSES) to have run.
+import { readFileSync } from 'node:fs';
 import { POSES } from '../data/poses.js';
 import { poseFrames } from '../js/figure.js';
 import { solve, primBox } from '../js/rig.js';
@@ -104,4 +105,6 @@ export default function dailyGeometry(ok) {
   }
   { const J = solved('garland', 2).J, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     ok(d(J.elbowR, J.kneeR) < 14 && d(J.elbowL, J.kneeL) < 14, `garland L2: elbows press the inner knees (${d(J.elbowR, J.kneeR).toFixed(1)} cm < 14)`); }
+  // 2026-12-05: the "+10 s" button keeps its sign left of the digits in RTL (bdi dir=ltr around the number)
+  ok(/el\('bdi', \{ dir: 'ltr' \}, '\+10'\)/.test(readFileSync(new URL('../js/player.js', import.meta.url), 'utf8')), 'player: "+10" is wrapped in <bdi dir=ltr> so RTL does not flip the sign');
 }

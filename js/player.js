@@ -221,7 +221,7 @@ export class Player {
       el('div', { class: 'sheet-head' }, el('strong', {}, T('settings')), el('button', { class: 'btn sheet-close', type: 'button', 'aria-label': T('close'), title: T('close'), onclick: () => this.toggleSheet(false) }, '✕')),
       el('div', { class: 'sheet-acts' },
         act('', '↺ ' + T('restart'), () => { this.toggleSheet(false); this.restartPose(); }),
-        act('', '+10 ' + T('sec'), () => this.plus10()),
+        act('', [el('bdi', { dir: 'ltr' }, '+10'), ' ' + T('sec')], () => this.plus10()), // bdi keeps the sign on the left of the digits in RTL
         act('', '▷ ' + T('replayEntry'), () => this.anim.replay())),
       el('div', { class: 'row' }, el('span', {}, T('viewMode')), tog),
       el('div', { class: 'row-set' }, el('strong', {}, T('music')), el('div', { class: 'seg-ctl' }, chips)),
