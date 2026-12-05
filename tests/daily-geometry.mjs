@@ -77,4 +77,31 @@ export default function dailyGeometry(ok) {
     const cm = poseFrames(get('happy-baby'), l).camera;
     ok(cm && Math.abs(((cm.az % 360) + 360) % 360 - 325) < 30 && cm.el >= 4, `happy-baby L${l}: camera looks at the face from the side, face in profile (az ${cm && cm.az}, el ${cm && cm.el})`);
   }
+
+  // 2026-12-05: uttanasana hands clear of the head; garland elbows on the inner knees, palms together at the heart, forearms clear of the legs
+  const hgap = (S, A, B) => { // min surface gap between hull prims (sphere-swept points)
+    const pts = (ids) => S.prims.filter((p) => ids.includes(p.id) && p.pts).flatMap((p) => p.pts);
+    let m = 1e9; for (const a of pts(A)) for (const b of pts(B)) m = Math.min(m, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) - a[3] - b[3]); return m;
+  };
+  const HANDS = ['farmR', 'palmR', 'fingR', 'farmL', 'palmL', 'fingL'];
+  for (const [l, min] of [[0, 10], [1, 10], [2, 6]]) {
+    const S = solved('uttanasana', l), g = hgap(S, HANDS, ['h_head', 'h_hair']);
+    ok(g >= min, `uttanasana L${l}: hands clear of the head (gap ${g.toFixed(1)} cm >= ${min})`);
+    ok(interpen(S.J).filter((x) => x.depth > 1).length === 0, `uttanasana L${l}: no limb overlap deeper than 1 cm`);
+    const c = contacts(S); ok(c.footR && c.footL, `uttanasana L${l}: feet on the floor`);
+    ok(l !== 1 || (c.handR && c.handL), 'uttanasana L1: hands on the floor');
+  }
+  for (const l of [0, 1, 2]) {
+    const S = solved('garland', l), J = S.J, c = contacts(S);
+    ok(J.wristR[2] > 0.5 && J.wristL[2] < -0.5, `garland L${l}: forearms not crossed (wrist z ${J.wristR[2].toFixed(1)} / ${J.wristL[2].toFixed(1)})`);
+    const pg = hgap(S, ['farmR', 'palmR', 'fingR'], ['farmL', 'palmL', 'fingL']);
+    ok(pg < 2 && pg > -7, `garland L${l}: palms together at the heart (gap ${pg.toFixed(1)} cm)`);
+    const fs = Math.min(hgap(S, ['farmR'], ['shankR', 'thighR']), hgap(S, ['farmL'], ['shankL', 'thighL']));
+    ok(fs >= -0.5, `garland L${l}: forearms do not pass through the legs (gap ${fs.toFixed(2)} cm >= -0.5)`);
+    ok(J.wristR[1] > J.elbowR[1] && J.fingersR[1] > J.wristR[1], `garland L${l}: hands up at the chest`);
+    ok(c.footR && c.footL, `garland L${l}: feet on the floor`);
+    const hh = hgap(S, HANDS, ['h_head', 'h_hair']); ok(hh >= 0, `garland L${l}: hands do not enter the head (gap ${hh.toFixed(1)})`);
+  }
+  { const J = solved('garland', 2).J, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    ok(d(J.elbowR, J.kneeR) < 14 && d(J.elbowL, J.kneeL) < 14, `garland L2: elbows press the inner knees (${d(J.elbowR, J.kneeR).toFixed(1)} cm < 14)`); }
 }
