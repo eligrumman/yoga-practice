@@ -116,5 +116,27 @@ class ClassAndReuse(unittest.TestCase):
             self.assertNotIn('he|pose.qg-x.exit', state)
             self.assertIn('he/pose.qg-x.breath', json.loads((d / 'manifest.json').read_text()))
 
+import tailfix as TF
+
+class TailFix(unittest.TestCase):
+    def mk(self, burst=True):
+        r = 24000; a = array.array('h', [0] * int(.5 * r))
+        a.extend(int(8000 * math.sin(i / 7)) for i in range(int(1.0 * r)))      # speech, peak 8000, runs right up to the burst
+        if burst: a.extend(32767 if (i // 3) % 2 else -32768 for i in range(int(.17 * r)))
+        a.extend([0] * int(.7 * r)); return a, r
+    def test_burst_removed_length_kept_fades(self):
+        a, r = self.mk(); b, info = TF.clean_pcm(a, r)
+        self.assertTrue(info['burst']); self.assertEqual(len(a), len(b))
+        self.assertEqual(max(abs(x) for x in b), max(abs(x) for x in b[: int(1.5 * r)]))
+        self.assertLess(max(abs(x) for x in b), 9000)
+        self.assertEqual(b[-1], 0); self.assertLess(abs(b[int(1.5 * r) - 481 - 5]), 200)     # speech faded to ~0 before the cut
+        self.assertEqual(b[0], 0)
+    def test_clip_without_burst_untouched(self):
+        a, r = self.mk(False); b, info = TF.clean_pcm(a, r)
+        self.assertFalse(info['burst']); self.assertEqual(a, b)
+    def test_midspeech_clipping_not_cut(self):
+        a, r = self.mk(); a[int(.8 * r)] = 32767; b, info = TF.clean_pcm(a, r)
+        self.assertTrue(info['burst']); self.assertGreater(max(abs(x) for x in b[int(.7 * r):int(.9 * r)]), 5000)
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

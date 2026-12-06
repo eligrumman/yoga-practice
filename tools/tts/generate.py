@@ -7,6 +7,7 @@ The API key is read at runtime from env GEMINI_API_KEY or from the .env file (pa
 import os, sys, json, time, re, wave, base64, hashlib, subprocess, argparse, tempfile, shutil, urllib.request, urllib.error
 from pathlib import Path
 import array
+import tailfix
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 TTS = Path(__file__).resolve().parent
@@ -108,8 +109,10 @@ def to_mp3(raw, rate, out):
     out = Path(out)
     with tempfile.TemporaryDirectory() as td:
         wav = Path(td) / 'a.wav'
+        a = array.array('h'); a.frombytes(raw[: len(raw) // 2 * 2])
+        a, _ = tailfix.clean_pcm(a, rate)   # drop the full-scale noise burst the model leaves after the speech, add fades (tailfix.py)
         with wave.open(str(wav), 'wb') as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(raw)
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(a.tobytes())
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_suffix('.tmp.mp3')
         subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', str(wav),
