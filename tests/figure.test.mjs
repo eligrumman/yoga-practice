@@ -227,7 +227,7 @@ export default async function figureTests(ok) {
         ok(J.kneeR[2] - J.kneeL[2] >= 40 && Math.abs(J.kneeR[2]) > Math.abs(J.ankleR[2]) + 5, `garland L${l} knees are wide, wider than the ankles (${(J.kneeR[2] - J.kneeL[2]).toFixed(0)} cm apart)`);
         ok(J.pelvis[0] < J.ankleR[0] && J.pelvis[1] < J.kneeR[1] - 8, `garland L${l} hips sit low and back, behind the heels and below the knees`);
         ok(Gs[l].feet.R.n[1] < -0.9 && Gs[l].feet.L.n[1] < -0.9, `garland L${l} feet are flat (or on the thin heel support)`);
-        ok(Math.abs(J.wristR[2]) <= 6 && Math.abs(J.wristL[2]) <= 6 && J.wristR[1] > J.spine3[1] - 20 && J.wristR[1] < J.spine3[1] + 2, `garland L${l} palms meet at the chest`);
+        ok(Math.abs(J.wristR[2]) <= 6 && Math.abs(J.wristL[2]) <= 6 && (J.wristR[1] + 0.4 * (J.fingersR[1] - J.wristR[1])) > J.spine3[1] - 22 && (J.wristR[1] + 0.4 * (J.fingersR[1] - J.wristR[1])) < J.spine3[1] + 2, `garland L${l} palms meet at the chest (palm centre height)`);
         ok(Math.hypot(...sub3(J.elbowR, J.kneeR)) <= 30, `garland L${l} elbows reach the knees`);
         ok(Gs[l].head.c[1] > J.spine3[1] + 8 && Math.abs(H.neck[2]) <= 3 && Math.abs(H.head[2]) <= 3, `garland L${l} head is neutral and sits above the chest`);
         ok(Math.abs(Gs[l].head.c[0] - J.spine3[0]) <= 14, `garland L${l} neck stays long, head over the chest`);
@@ -241,7 +241,7 @@ export default async function figureTests(ok) {
       ok((Gf[1].props || []).every((p) => !p.legs) && Math.abs(lowest(Gs[1], 'footR')) <= TOL && Math.abs(lowest(Gs[1], 'footL')) <= TOL, 'garland L1 heels on the floor');
       ok((Gf[2].props || []).length === 0 && pelvisLo(2) >= 8, `garland L2 has no support and the hips hover (${pelvisLo(2).toFixed(1)} cm above the floor)`);
       ok(pelvisLo(0) > pelvisLo(1) + 1 && pelvisLo(1) > pelvisLo(2) + 1, `garland deepens L0 ${pelvisLo(0).toFixed(0)} > L1 ${pelvisLo(1).toFixed(0)} > L2 ${pelvisLo(2).toFixed(0)}`);
-      ok(Gs[2].J.spine3[0] > Gs[0].J.spine3[0] + 5, 'garland L2 chest leans forward into the knees more than L0');
+      ok(Gs[2].J.kneeR[0] - Gs[2].J.spine3[0] < Gs[0].J.kneeR[0] - Gs[0].J.spine3[0] - 1, 'garland L2 chest closer to the knees than L0 (2026-12-06: both lean forward so the elbows reach the knees)');
     }
     // half-split: figure matches the text and the three levels read clearly different (front leg straight with a flexed foot, hips over the back knee, long spine)
     {

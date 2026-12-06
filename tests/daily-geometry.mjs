@@ -105,6 +105,37 @@ export default function dailyGeometry(ok) {
   }
   { const J = solved('garland', 2).J, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     ok(d(J.elbowR, J.kneeR) < 14 && d(J.elbowL, J.kneeL) < 14, `garland L2: elbows press the inner knees (${d(J.elbowR, J.kneeR).toFixed(1)} cm < 14)`); }
+  // 2026-12-06 garland: palms pressed together at the sternum (not the chin), elbows on the inner knees, forearms level or gently rising
+  for (const l of [0, 1, 2]) {
+    const J = solved('garland', l).J, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const pc = (s) => [0, 1, 2].map((i) => J['wrist' + s][i] + 0.4 * (J['fingers' + s][i] - J['wrist' + s][i]));
+    const pR = pc('R'), pL = pc('L'), chin = J.head[1] - 10;
+    ok(d(pR, pL) < 3, `garland L${l}: palm-to-palm distance ${d(pR, pL).toFixed(2)} cm < 3`);
+    ok(pR[1] < J.shoulderR[1] - 4 && pR[1] < chin - 12 && pR[1] > J.spine2[1] - 12, `garland L${l}: palms at the sternum, not the chin (palm y ${pR[1].toFixed(1)}, shoulder ${J.shoulderR[1].toFixed(1)}, chin ${chin.toFixed(1)})`);
+    ok(Math.abs(pR[2]) < 1.5 && Math.abs(pL[2]) < 1.5, `garland L${l}: palms on the midline (z ${pR[2].toFixed(1)} / ${pL[2].toFixed(1)})`);
+    ok(d(J.elbowR, J.kneeR) < 11 && d(J.elbowL, J.kneeL) < 11, `garland L${l}: elbows on the inner knees (${d(J.elbowR, J.kneeR).toFixed(1)} cm < 11)`);
+    ok(Math.abs(J.elbowR[2]) < Math.abs(J.kneeR[2]), `garland L${l}: elbow inside the knee (|z| ${Math.abs(J.elbowR[2]).toFixed(1)} < ${Math.abs(J.kneeR[2]).toFixed(1)})`);
+    const fa = [pR[0] - J.elbowR[0], pR[1] - J.elbowR[1], pR[2] - J.elbowR[2]], el = Math.atan2(fa[1], Math.hypot(fa[0], fa[2])) * 180 / Math.PI;
+    ok(el > -5 && el < 45, `garland L${l}: forearm level or slightly rising (${el.toFixed(0)} deg)`);
+  }
+  // 2026-12-06 chaturanga: elbows about 90 deg and hugging the ribs, shoulders no lower than the elbows, body in one straight line, L0 on the knees
+  {
+    const ang = (a, b, c) => { const u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [c[0] - b[0], c[1] - b[1], c[2] - b[2]]; return Math.acos((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v))) * 180 / Math.PI; };
+    const lineDev = (P, A, B) => { const d = [B[0] - A[0], B[1] - A[1]], v = [P[0] - A[0], P[1] - A[1]]; return Math.abs(v[0] * d[1] - v[1] * d[0]) / Math.hypot(...d); };
+    for (const l of [0, 1, 2]) {
+      const S = solved('chaturanga', l), J = S.J;
+      const chestZ = Math.max(...S.prims.filter((p) => p.id === 'chest' && p.pts).flatMap((p) => p.pts.map((q) => q[2] + q[3])));
+      ok(Math.abs(J.elbowR[2]) <= chestZ && Math.abs(J.elbowL[2]) <= chestZ, `chaturanga L${l}: elbows hug the ribs (|elbow z| ${Math.abs(J.elbowR[2]).toFixed(1)} <= chest edge ${chestZ.toFixed(1)})`);
+      const ea = ang(J.shoulderR, J.elbowR, J.wristR);
+      ok(l === 1 ? ea > 85 && ea < 115 : Math.abs(ea - 90) <= 4, `chaturanga L${l}: elbow angle ${ea.toFixed(1)} deg`);
+      ok(J.shoulderR[1] >= J.elbowR[1] - 0.2, `chaturanga L${l}: shoulders no lower than the elbows (shoulder y ${J.shoulderR[1].toFixed(1)}, elbow y ${J.elbowR[1].toFixed(1)})`);
+      const low = l === 0 ? J.kneeR : J.ankleR, dev = lineDev(J.pelvis, low, J.shoulderR);
+      ok(dev <= 3, `chaturanga L${l}: ${l === 0 ? 'knee' : 'ankle'}-hip-shoulder in one straight line (hip ${dev.toFixed(1)} cm off the line)`);
+      const c = contacts(S); ok(c.handR && c.handL, `chaturanga L${l}: hands on the floor`);
+    }
+    ok(Math.min(...solved('chaturanga', 0).prims.filter((p) => p.id === 'shankR' || p.id === 'thighR').map((p) => primBox(p).lo)) <= 2.5, 'chaturanga L0: knees/thighs on the floor');
+    ok(contacts(solved('chaturanga', 1)).footR && contacts(solved('chaturanga', 2)).footL, 'chaturanga L1/L2: toes on the floor');
+  }
   // 2026-12-05: the "+10 s" button keeps its sign left of the digits in RTL (bdi dir=ltr around the number)
   ok(/el\('bdi', \{ dir: 'ltr' \}, '\+10'\)/.test(readFileSync(new URL('../js/player.js', import.meta.url), 'utf8')), 'player: "+10" is wrapped in <bdi dir=ltr> so RTL does not flip the sign');
 }
