@@ -48,7 +48,7 @@ async function body(ok) {
     n.say(IDS); await until(() => n.spoken.length === 4 && !n.busy && !n.queue.length, 3000); await sleep(30);
     ok(JSON.stringify(n.spoken.map((s) => s.id)) === JSON.stringify(IDS), 'narrator: all four clips requested in order');
     ok(n.spoken.every((s) => s.via === 'mp3'), 'narrator: all four played as mp3');
-    ok(constructed - before === 1, `narrator: one shared audio element for all clips (constructed ${constructed - before})`);
+    ok(constructed - before === 2, `narrator: one shared clip element + one keep-alive bed element for all clips (constructed ${constructed - before})`);
     ok(n.failed.length === 0, 'narrator: no skipped clips on the happy path');
   }
   // 2. a clip that errors (404 / decode) does not stop the queue
@@ -104,7 +104,21 @@ async function body(ok) {
   // 8. unlock() runs the silent play on the shared element once, inside the gesture
   {
     const n = mk(); const before = constructed; n.unlock(); n.unlock();
-    ok(n.unlocked === true && constructed - before === 1, 'narrator: unlock() creates and unlocks one shared element');
+    ok(n.unlocked === true && constructed - before === 2, 'narrator: unlock() creates and unlocks one shared clip element and starts the bed');
+    ok(n.bed && n.bed.paused === false && n.bed.loop === true, 'narrator: the keep-alive bed is playing and looping after the first gesture');
+  }
+
+  // 9. continuous stream: the bed never pauses between clips; pause()/resume()/release() control it
+  {
+    const n = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; tapped = false;
+    let pausedSeen = 0, samples = 0; const iv = setInterval(() => { if (n.bed) { samples++; if (n.bed.paused) pausedSeen++; } }, 1);
+    n.say(IDS); await until(() => n.spoken.length === 4 && !n.busy && !n.queue.length, 3000); await sleep(30);
+    clearInterval(iv);
+    ok(samples > 10 && pausedSeen === 0, `narrator: the bed element never paused between clips (${pausedSeen} paused of ${samples} samples)`);
+    n.cancel(); ok(n.bed.paused === false, 'narrator: cancel() (skip) keeps the bed playing');
+    n.pause(); ok(n.bed.paused === true, 'narrator: pause() pauses the bed');
+    n.resume(); ok(n.bed.paused === false, 'narrator: resume() restarts the bed');
+    n.release(); ok(n.bed.paused === true, 'narrator: release() stops the bed at the end of the session');
   }
 
   // ---- id coverage: every Hebrew id any plan can request has a manifest entry, a file, and text

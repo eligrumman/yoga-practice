@@ -11,6 +11,18 @@ function silentWav(n = 800) {
   let bin = ''; for (const x of b) bin += String.fromCharCode(x);
   return 'data:audio/wav;base64,' + btoa(bin);
 }
+// Keep-alive bed: 2 s of 8 kHz 16-bit noise at about -80 dBFS (digital zero may be optimised away), looped on its own element for the whole session.
+// While it plays the OS keeps the media audio session / Android audio focus, so the clip element going idle between sentences
+// does not switch the phone's route between "media" and "general/system" audio (and does not pop at each switch).
+function bedWav(n = 16000) {
+  const b = new Uint8Array(44 + n * 2), dv = new DataView(b.buffer);
+  const w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 8000, true); dv.setUint32(28, 16000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+  let seed = 12345; for (let i = 0; i < n; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; dv.setInt16(44 + i * 2, ((seed >> 16) % 7) - 3, true); }
+  let bin = ''; for (const x of b) bin += String.fromCharCode(x);
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
 const GESTURES = ['touchend', 'pointerup', 'click', 'keydown'];
 const START_TIMEOUT = 10000, END_SLACK = 8000; // ms defaults: a clip that never starts / never ends must not stall the queue (instance fields startTimeout / endSlack override)
 
@@ -25,7 +37,7 @@ export class Narrator {
     this.queue = []; this.busy = false; this.paused = false; this.current = null; this.gen = 0;
     this.spoken = []; // test hook: [{id, lang, via}]
     this.voices = [];
-    this.el = null; this.unlocked = false; this.blocked = false; this._cur = null; this._probing = new Set();
+    this.el = null; this.bed = null; this.unlocked = false; this.blocked = false; this._cur = null; this._probing = new Set();
     this.onBlocked = () => {}; // onBlocked(bool): the browser refused to start sound until the next tap -> show a visible "tap to resume sound"
     this.captionScale = 1; this.startTimeout = START_TIMEOUT; this.endSlack = END_SLACK;
     this.failed = []; // test hook: [{id, reason}] clips that were skipped (error / timeout / blocked)
@@ -96,13 +108,23 @@ export class Narrator {
     if (!this.el) { this.el = new Audio(); this.el.preload = 'auto'; try { this.el.setAttribute('playsinline', ''); } catch { /* none */ } }
     return this.el;
   }
+  // Continuous-stream bed (see bedWav). Idempotent; called from every gesture, every clip start and resume. release() ends it with the session.
+  startBed() {
+    if (typeof Audio === 'undefined' || this.paused || this.bedOff) return;
+    try {
+      if (!this.bed) { const b = new Audio(); b.loop = true; b.preload = 'auto'; b.setAttribute('playsinline', ''); b.src = bedWav(); this.bed = b; }
+      if (this.bed.paused) this.bed.play()?.catch?.(() => { /* refused until the next tap: the clip element reports the block */ });
+    } catch { /* none */ }
+  }
+  release() { if (this.bed) { try { this.bed.pause(); } catch { /* none */ } } }
   // Call synchronously inside a user gesture (bindGestureUnlock does this for every tap). Safe to call any number of times.
   unlock() {
     if (typeof Audio === 'undefined') return;
+    this.startBed();
     if (this._cur) { if (this.blocked) this._cur.retry(); return; }   // a clip is waiting for sound permission: this tap is the permission
     if (this.unlocked) return;
     try {
-      const a = this._audio(); a.src = silentWav();
+      const a = this._audio(); a.src = silentWav(); this.startBed();
       const p = a.play(); this.unlocked = true; // marked at call time: the call itself ran inside the gesture
       p?.then?.(() => { if (!this._cur) { try { a.pause(); } catch { /* none */ } this.setBlocked(false); } }, (e) => { if (e?.name === 'NotAllowedError') this.unlocked = false; });
     } catch { this.unlocked = false; }
@@ -120,9 +142,10 @@ export class Narrator {
     this.paused = true; this.setSpeaking(false);
     try { speechSynthesis.pause(); } catch { /* none */ }
     if (this.el && this._cur) { try { this.el.pause(); } catch { /* none */ } }
+    if (this.bed) { try { this.bed.pause(); } catch { /* none */ } }
   }
   resume() {
-    this.paused = false;
+    this.paused = false; this.startBed();
     try { speechSynthesis.resume(); } catch { /* none */ }
     if (this.el && this._cur && this.el.paused) { try { this.el.play()?.catch?.((e) => { if (e?.name === 'NotAllowedError') this.setBlocked(true); }); } catch { /* none */ } }
     this.pump();
@@ -161,7 +184,7 @@ export class Narrator {
   // Plays one clip on the shared element. Resolves 'ended' | 'cancel' | 'blocked' | 'error' | 'timeout' | 'load-timeout' | 'rejected'; never rejects, never hangs.
   playClip(id, text, lang) {
     return new Promise((resolve) => {
-      const a = this._audio();
+      const a = this._audio(); this.startBed();
       let settled = false, wd = 0, blockT = 0, playing = false;
       const finish = (r) => {
         if (settled) return; settled = true;

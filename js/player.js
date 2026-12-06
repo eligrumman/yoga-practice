@@ -441,7 +441,7 @@ export class Player {
   finish() {
     if (this.done) return; this.done = true;
     clearInterval(this.timer); this.anim.destroy(); clearTimeout(this.hideT); music.stop(); this.exitFs(); this.unbind();
-    if (this.level !== 'off' && !this.closed) this.nar.say(['common.finish'], { flush: true });
+    if (this.level !== 'off' && !this.closed) this.nar.say(['common.finish', () => this.nar.release()], { flush: true }); else this.nar.release();
     const actual = this.actualSec;
     store.addHistory(this.plan.name, actual, this.totalAll);
     const counted = countsForStreak(actual, this.totalAll);
@@ -478,7 +478,7 @@ export class Player {
   unbind() { document.removeEventListener('keydown', this._key); document.removeEventListener('keyup', this._key); this.clearMedia(); }
   releaseWake() { try { this.wake?.release(); } catch { /* none */ } this.wake = null; }
   destroy() {
-    this._ro?.disconnect(); clearInterval(this.timer); clearTimeout(this.hideT); this.anim.destroy(); this.nar.cancel(); this.releaseWake(); music.stop(); this.exitFs(); this.unbind();
+    this._ro?.disconnect(); clearInterval(this.timer); clearTimeout(this.hideT); this.anim.destroy(); this.nar.cancel(); this.nar.release(); this.releaseWake(); music.stop(); this.exitFs(); this.unbind();
     document.removeEventListener('visibilitychange', this._vis); this.nar.onCaption = () => {}; this.nar.onSpeaking = () => {}; this.nar.onBlocked = () => {};
   }
   exit(home) { this.destroy(); this.onExit?.(home); }

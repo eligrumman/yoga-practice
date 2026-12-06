@@ -63,7 +63,7 @@ const ENGINE_DEFS = {
 const INIT = () => {
   const L = (window.__aud = { t0: performance.now(), ev: [], n: 0 });
   const now = () => Math.round(performance.now() - L.t0);
-  const short = (s) => (s || '').replace(/^.*\/audio\//, 'audio/').replace(/\?.*$/, '');
+  const short = (s) => (s || '').replace(/^data:audio\/wav;base64,.{20000,}$/, 'data:bed').replace(/^data:(?!bed$).*$/, 'data:silence').replace(/^.*\/audio\//, 'audio/').replace(/\?.*$/, '');
   const rec = (type, el, extra) => L.ev.push({ t: now(), type, el: el.__n, src: short(el.currentSrc || el.getAttribute('src') || el.src), ct: +(el.currentTime || 0).toFixed(2), dur: Number.isFinite(el.duration) ? +el.duration.toFixed(2) : null, ...extra });
   const origPlay = HTMLMediaElement.prototype.play;
   const strict = !!window.__STRICT_GESTURE;
@@ -144,7 +144,7 @@ async function runEngine(name) {
     const s = await page.evaluate(() => ({
       name: document.querySelector('.p-name')?.textContent || '', cap: document.querySelector('.caption')?.textContent || '', on: document.querySelector('.tx.on')?.getAttribute('data-id') || '',
       notice: document.querySelector('.notice:not([hidden])')?.textContent || '', resume: !!document.querySelector('.tap-resume:not([hidden])'),
-      spoken: (window.__narrator?.spoken || []).length, busy: window.__narrator?.busy, q: (window.__narrator?.queue || []).length,
+      bedPaused: window.__narrator?.bed ? window.__narrator.bed.paused : null, spoken: (window.__narrator?.spoken || []).length, busy: window.__narrator?.busy, q: (window.__narrator?.queue || []).length,
     })).catch(() => null);
     if (s) samples.push({ t: Date.now() - tPlay, ...s });
     if (Date.now() - tPlay > nextShot) { await page.screenshot({ path: join(dir, `${String(shot++).padStart(2, '0')}-t${Math.round((Date.now() - tPlay) / 1000)}s.png`) }).catch(() => {}); nextShot += 25000; }
@@ -192,9 +192,18 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
   const mp3 = clips.filter((c) => c.played && c.tEnd != null).sort((a, b) => a.tStart - b.tStart);
   const gaps = []; for (let i = 1; i < mp3.length; i++) gaps.push(+((mp3[i].tStart - mp3[i - 1].tEnd) / 1000).toFixed(1));
   const stall = gaps.filter((g) => g > 12).length; if (stall) failures.push(`${stall} inter-clip gap(s) over 12 s: ${gaps.join(', ')}`);
+  // continuous stream: from the moment the keep-alive bed first plays until the end of the run it must never pause / end / empty, and every sample must see it playing
+  const bedEv = ev.filter((e) => e.src === 'data:bed'); const bedStart = bedEv.find((e) => e.type === 'playing');
+  const bedBreaks = bedStart ? bedEv.filter((e) => ['pause', 'ended', 'emptied', 'abort', 'error'].includes(e.type) && e.t > bedStart.t) : [];
+  const bedSamples = samples.filter((s) => s.t > 0 && bedStart && s.bedPaused != null);
+  const bedPausedSamples = bedSamples.filter((s) => s.bedPaused === true).length;
+  if (!bedStart) failures.push('continuous stream: the keep-alive bed never reached playing');
+  if (bedBreaks.length) failures.push(`continuous stream: bed broke ${bedBreaks.length}x: ${bedBreaks.slice(0, 3).map((e) => `${e.type}@${e.t}ms`).join(', ')}`);
+  if (bedPausedSamples) failures.push(`continuous stream: bed paused in ${bedPausedSamples} of ${bedSamples.length} samples`);
+  const stream = { bedStartMs: bedStart?.t ?? null, bedBreaks: bedBreaks.length, bedPausedSamples, bedSamples: bedSamples.length, clipsStartedInsideBed: clips.filter((c) => c.tStart != null && bedStart && c.tStart >= bedStart.t).length, clipsTotalPlayed: clips.filter((c) => c.tStart != null).length };
   const resumeShown = samples.some((s) => s.resume);
   const lastSample = samples[samples.length - 1] || {};
-  const out = { engine: name + (STRICT ? ' [strict-gesture emulation]' : ''), ua: data.ua, requested: clips.length, expectedFirst: want.length, playedOk: clips.filter((c) => c.played && c.ended).length, mp3Requested: clips.filter((c) => c.via === 'mp3').length, ttsFallback: clips.filter((c) => c.via !== 'mp3').length, rejections: rej.length, mediaErrors: errs.length, gaps, resumeAffordanceShown: resumeShown, lastPoseName: lastSample.name, failures, pass: failures.length === 0, clips };
+  const out = { engine: name + (STRICT ? ' [strict-gesture emulation]' : ''), ua: data.ua, requested: clips.length, expectedFirst: want.length, playedOk: clips.filter((c) => c.played && c.ended).length, mp3Requested: clips.filter((c) => c.via === 'mp3').length, ttsFallback: clips.filter((c) => c.via !== 'mp3').length, rejections: rej.length, mediaErrors: errs.length, gaps, stream, resumeAffordanceShown: resumeShown, lastPoseName: lastSample.name, failures, pass: failures.length === 0, clips };
   writeFileSync(join(dir, 'events.json'), JSON.stringify(data.ev, null, 1));
   writeFileSync(join(dir, 'samples.json'), JSON.stringify(samples, null, 1));
   const txt = [
@@ -202,7 +211,7 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
     'REQUESTED vs PLAYED (time = ms since page load, from HTMLMediaElement events)',
     'idx  id                                   via  calls play ended  start(ms)  end(ms)  ct/dur',
     ...clips.map((c, i) => `${String(i + 1).padStart(3)}  ${c.id.padEnd(36)} ${c.via.padEnd(4)} ${String(c.calls ?? '-').padStart(3)}   ${c.played ? 'Y' : 'N'}    ${c.ended ? 'Y' : 'N'}   ${String(c.tStart ?? '-').padStart(8)}  ${String(c.tEnd ?? '-').padStart(7)}  ${c.maxCt}/${c.dur}${c.rejected ? '  REJECTED ' + c.rejected : ''}${c.error ? '  ERROR ' + c.error : ''}`),
-    '', `gaps between consecutive clips (s): ${gaps.join(', ')}`, `failures: ${failures.length ? '\n  - ' + failures.join('\n  - ') : 'none'}`,
+    '', `gaps between consecutive clips (s): ${gaps.join(', ')}`, `continuous stream: ${JSON.stringify(stream)}`, `failures: ${failures.length ? '\n  - ' + failures.join('\n  - ') : 'none'}`,
     '', 'RAW MEDIA EVENTS', ...ev.map((e) => `${String(e.t).padStart(7)}ms el#${e.el ?? '-'} ${e.type.padEnd(15)} ${e.src || e.text || e.msg || ''} ct=${e.ct ?? ''}${e.err ? ' ' + e.err : ''}${e.activation ? ' activation=' + JSON.stringify(e.activation) : ''}`),
     '', 'PAGE LOG', ...lines,
   ].join('\n');
@@ -253,6 +262,7 @@ if (args.includes('--no-tap')) {
 for (const e of ENGINES) {
   try { results.push(await runEngine(e)); } catch (err) { results.push({ engine: e, pass: false, failures: [`harness error: ${err.message}`], requested: 0, expectedFirst: 0, playedOk: 0, mp3Requested: 0, ttsFallback: 0, rejections: 0, mediaErrors: 0, gaps: [] }); }
   const r = results[results.length - 1];
+  if (r.stream) console.log('   stream ' + JSON.stringify(r.stream));
   console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.engine}: requested ${r.requested}, expected-first ${r.expectedFirst}, played+ended ${r.playedOk}, tts/caption fallback ${r.ttsFallback}, rejections ${r.rejections}, errors ${r.mediaErrors}`);
   for (const f of r.failures) console.log('   - ' + f);
 }
