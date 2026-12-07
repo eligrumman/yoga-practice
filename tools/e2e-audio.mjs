@@ -252,8 +252,59 @@ async function runNoTap(name) {
   return { engine: name + ' [no-tap scenario, strict-gesture]', pass: failures.length === 0, failures, requested: progressed.spoken, expectedFirst: 0, playedOk: after.playing.length, mp3Requested: 0, ttsFallback: 0, rejections: -1, mediaErrors: 0, gaps: [], resumeAffordanceShown: !failures.some((f) => /no visible/.test(f)) };
 }
 
+
+// Scenario (2026-12-07): the keep-alive bed through every control, under the strict gesture policy.
+// Checks: no bed playing before the first gesture; bed plays after the tap; Space pause / resume, ArrowRight next, ArrowLeft back keep the right state;
+// a bed the OS stopped (emulated: pause() from outside) restarts when the page becomes visible again; leaving the player stops every media element.
+async function runBedControls(name) {
+  const def = ENGINE_DEFS[name]; const dir = join(OUT, name + '-bed-controls'); mkdirSync(dir, { recursive: true });
+  const browser = await launch(def.type(), def.args);
+  const ctx = await browser.newContext({ ...def.ctx(), locale: 'he-IL' });
+  await ctx.addInitScript(() => { window.__STRICT_GESTURE = true; }); await ctx.addInitScript(INIT);
+  const page = await ctx.newPage(); const failures = []; const checks = []; const touch = !!def.ctx().hasTouch;
+  const check = (c, m) => { checks.push(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) failures.push(m); };
+  await page.goto(URL_ + '?e2e=' + Date.now()); await page.evaluate(() => { localStorage.setItem('hyf.healthSeen', 'true'); localStorage.setItem('hyf.lang', JSON.stringify('he')); localStorage.setItem('hyf.settings', JSON.stringify({ wake: false, music: 'none' })); });
+  const e2e = Date.now(); await page.goto(URL_ + `?e2e=${e2e}#/home`); await page.waitForTimeout(800);
+  await page.evaluate((p) => { location.hash = '/player/preset:' + p; }, PLAN); // same document, router opens the player with no gesture
+  await page.waitForTimeout(4000);
+  const st = () => page.evaluate(() => ({ bedPaused: window.__narrator.bed ? window.__narrator.bed.paused : null, nPaused: window.__narrator.paused, playingEls: window.__aud.ev.filter((e) => e.type === 'playing').length, idx: window.__player?.idx ?? window.__player?.i ?? null }));
+  const bedPlaying = () => page.evaluate(() => window.__aud.ev.filter((e) => e.src === 'data:bed' && e.type === 'playing').length);
+  check(await bedPlaying() === 0, 'no bed playing event before any user gesture (deep link, no tap)');
+  const btn = page.locator('.tap-resume:not([hidden])'); await btn.waitFor({ timeout: 15000 }).catch(() => failures.push('no tap-to-resume button'));
+  if (touch) await btn.tap(); else await btn.click(); await page.waitForTimeout(2500);
+  let s = await st(); check(await bedPlaying() >= 1 && s.bedPaused === false, `bed plays after the first tap (playing events ${await bedPlaying()}, paused ${s.bedPaused})`);
+  await page.keyboard.press('Space'); await page.waitForTimeout(600); s = await st();
+  check(s.nPaused === true && s.bedPaused === true, `Space pauses the session and the bed (narrator.paused ${s.nPaused}, bed.paused ${s.bedPaused})`);
+  await page.keyboard.press('Space'); await page.waitForTimeout(1500); s = await st();
+  check(s.nPaused === false && s.bedPaused === false, `Space resumes: bed playing again (narrator.paused ${s.nPaused}, bed.paused ${s.bedPaused})`);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(1500); s = await st(); check(s.bedPaused === false, `ArrowRight (next) keeps the bed playing (bed.paused ${s.bedPaused})`);
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(1500); s = await st(); check(s.bedPaused === false, `ArrowLeft (back) keeps the bed playing (bed.paused ${s.bedPaused})`);
+  // background / foreground: the OS stops the bed while hidden; on return it must restart without a tap
+  await page.evaluate(() => { window.__narrator.bed.pause(); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(800); s = await st(); check(s.bedPaused === true, 'emulated background: bed stopped by the OS');
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(1500); s = await st(); check(s.bedPaused === false, `foreground again: bed restarted (bed.paused ${s.bedPaused})`);
+  // exit
+  await page.evaluate(() => { window.__bedRef = window.__narrator.bed; window.__elRef = window.__narrator.el; });
+  const ex = page.locator('.fs-exit').first(); if (await ex.count()) { if (touch) await ex.tap(); else await ex.click(); } else failures.push('no exit button');
+  await page.waitForTimeout(2500);
+  const end = await page.evaluate(() => ({ hash: location.hash, bed: window.__bedRef ? window.__bedRef.paused : null, clip: window.__elRef ? window.__elRef.paused : null }));
+  check(end.bed === true && end.clip !== false, `after exit the bed and the clip element are stopped (bed.paused ${end.bed}, clip.paused ${end.clip}, hash ${end.hash})`);
+  const last = await page.evaluate(() => { const ev = window.__aud.ev; const t = ev.at(-1)?.t ?? 0; return { lastType: ev.at(-1)?.type, spoken: window.__narrator.spoken.length, t }; });
+  await page.waitForTimeout(4000); const n2 = await page.evaluate(() => window.__aud.ev.filter((e) => e.type === 'playing' || e.type === 'play()').length);
+  const n1 = await page.evaluate(() => window.__aud.ev.filter((e) => e.type === 'playing' || e.type === 'play()').length);
+  check(n1 === n2, 'after exit no new play()/playing events (nothing left playing)');
+  writeFileSync(join(dir, 'checks.txt'), checks.join('\n')); console.log(checks.join('\n'));
+  await ctx.close(); await browser.close();
+  return { engine: name + ' [bed-controls, strict-gesture]', pass: failures.length === 0, failures, gaps: [] };
+}
+
 mkdirSync(OUT, { recursive: true });
 const results = [];
+if (args.includes('--bed-controls')) {
+  for (const e of ENGINES) { try { results.push(await runBedControls(e)); } catch (err) { results.push({ engine: e + ' bed-controls', pass: false, failures: [`harness error: ${err.message}`], gaps: [] }); } const r = results.at(-1); console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.engine}`); for (const f of r.failures) console.log('   - ' + f); }
+  process.exit(results.every((r) => r.pass) ? 0 : 1);
+}
 if (args.includes('--no-tap')) {
   for (const e of ENGINES) { try { results.push(await runNoTap(e)); } catch (err) { results.push({ engine: e + ' no-tap', pass: false, failures: [`harness error: ${err.message}`], gaps: [] }); } const r = results.at(-1); console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.engine}`); for (const f of r.failures) console.log('   - ' + f); }
   writeFileSync(join(OUT, 'summary-no-tap.json'), JSON.stringify(results, null, 1));

@@ -109,7 +109,7 @@ export class Player {
     this.pl.addEventListener('focusin', this._act);
     this._key = (e) => this.onKey(e);
     document.addEventListener('keydown', this._key); document.addEventListener('keyup', this._key);
-    this._vis = () => { if (document.visibilityState === 'visible' && !this.done) this.acquireWake(); };
+    this._vis = () => { if (document.visibilityState === 'visible' && !this.done) { this.acquireWake(); try { this.nar.startBed(); } catch { /* none */ } } }; // the OS may have stopped the keep-alive bed while the page was hidden
     document.addEventListener('visibilitychange', this._vis);
     this.nar.onCaption = (t, id) => this.caption(t, id);
     this.nar.onSpeaking = (v) => { music.duck(v); if (!v) this.setOn(null, true); };

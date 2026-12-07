@@ -136,6 +136,27 @@ export default function dailyGeometry(ok) {
     ok(Math.min(...solved('chaturanga', 0).prims.filter((p) => p.id === 'shankR' || p.id === 'thighR').map((p) => primBox(p).lo)) <= 2.5, 'chaturanga L0: knees/thighs on the floor');
     ok(contacts(solved('chaturanga', 1)).footR && contacts(solved('chaturanga', 2)).footL, 'chaturanga L1/L2: toes on the floor');
   }
+  // 2026-12-07: sun-salutation-a sequence. The audit measured only the hold frame (mountain, identical at L1/L2); the flow itself is what differs.
+  {
+    const pose = get('sun-salutation-a'), seqs = [0, 1, 2].map((l) => poseFrames(pose, l).seq);
+    const SJ = seqs.map((q) => q.map((s) => solve(s.frame)));
+    const jd2 = (A, B) => { let s = 0, n = 0; for (const k of Object.keys(A)) { const a = A[k], b = B[k]; s += (a[0] - A.pelvis[0] - (b[0] - B.pelvis[0])) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - A.pelvis[2] - (b[2] - B.pelvis[2])) ** 2; n++; } return Math.sqrt(s / n); };
+    for (let l = 0; l < 3; l++) SJ[l].forEach((S, i) => {
+      const nm = `sun-salutation-a L${l} step ${i} ${seqs[l][i].name}`;
+      const lo = Math.min(...S.prims.map((p) => primBox(p).lo));
+      ok(Math.abs(lo) <= 0.5, `${nm}: lowest point on the floor (${lo.toFixed(2)})`);
+      const ip = interpen(S.J).filter((x) => x.depth > 1);
+      ok(ip.length === 0, `${nm}: no limb overlap deeper than 1 cm${ip.length ? ' ' + ip.map((x) => x.pair + '-' + x.depth).join(',') : ''}`);
+      const c = contacts(S), nme = seqs[l][i].name;
+      if (/^(fold|fold-return|step-back|downward-dog)$/.test(nme) && !(l === 2 && /^fold/.test(nme))) ok(c.handR && c.handL, `${nm}: hands planted`);
+      if (/^(mountain|arms-up|fold|fold-return|half-lift|step-forward-half-lift|step-through-half-lift|rise-arms-up|hands-to-heart)$/.test(nme)) ok(c.footR && c.footL, `${nm}: both feet flat on the floor`);
+    });
+    const mean = (a, b) => SJ[a].reduce((s, S, i) => s + jd2(S.J, SJ[b][i].J), 0) / SJ[a].length, mx = (a, b) => Math.max(...SJ[a].map((S, i) => jd2(S.J, SJ[b][i].J)));
+    ok(mean(0, 1) > 12 && mean(1, 2) > 6, `sun-salutation-a: sequences differ by level (mean joint distance L0-1 ${mean(0, 1).toFixed(1)}, L1-2 ${mean(1, 2).toFixed(1)})`);
+    ok(mx(1, 2) > 20, `sun-salutation-a: L1 vs L2 largest step difference ${mx(1, 2).toFixed(1)} (full plank, step-through, deeper fold)`);
+    const J2 = (l, n) => SJ[l][seqs[l].findIndex((s) => s.name === n)].J;
+    ok(J2(2, 'full-plank').ankleR[1] > J2(1, 'knees-plank').ankleR[1] + 10, 'sun-salutation-a: L2 plank has the legs lifted, L1 plank is on the knees');
+  }
   // 2026-12-05: the "+10 s" button keeps its sign left of the digits in RTL (bdi dir=ltr around the number)
   ok(/el\('bdi', \{ dir: 'ltr' \}, '\+10'\)/.test(readFileSync(new URL('../js/player.js', import.meta.url), 'utf8')), 'player: "+10" is wrapped in <bdi dir=ltr> so RTL does not flip the sign');
 }

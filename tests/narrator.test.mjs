@@ -119,6 +119,10 @@ async function body(ok) {
     n.pause(); ok(n.bed.paused === true, 'narrator: pause() pauses the bed');
     n.resume(); ok(n.bed.paused === false, 'narrator: resume() restarts the bed');
     n.release(); ok(n.bed.paused === true, 'narrator: release() stops the bed at the end of the session');
+    n.startBed(); ok(n.bed.paused === false, 'narrator: startBed() (called when the page becomes visible again) restarts a bed the OS stopped');
+    n.pause(); n.startBed(); ok(n.bed.paused === true, 'narrator: startBed() never restarts the bed while the session is paused');
+    n.release();
+    { const fresh = mk(); ok(fresh.bed === null, 'narrator: no bed element exists before the first gesture / clip'); }
   }
 
   // ---- id coverage: every Hebrew id any plan can request has a manifest entry, a file, and text
