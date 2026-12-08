@@ -298,7 +298,9 @@ export class Player {
   }
 
   slot() { return this.list[this.idx]; }
-  beginSlot(i, first = false) {
+  // soft: the pose starts on its own (end of the transition). A 'next + pose name' announcement still being played (a cold clip load eats into the
+  // transition) is finished, not cut; the pose's own narration queues behind it. Taps (skip / back / side ready) cut it as before.
+  beginSlot(i, first = false, soft = false) {
     this.idx = i; const s = this.slot();
     this.phase = 'hold'; this.hideReady();
     this.holdTotal = Math.max(5, Math.round(s.hold * this.mult)); this.remain = this.holdTotal;
@@ -317,8 +319,9 @@ export class Player {
       dur: (id) => this.nar.dur(id), announced: this.announced === i, lastSavasana: isSavasana(s.pose.id) && i === this.list.length - 1, minutes: this.minutes() });
     this.plan2 = plan; this.events = plan.events;
     this.closed = closingPlays({ lang: this.nlang, level: this.level, lastSavasana: isSavasana(s.pose.id) && i === this.list.length - 1 });
-    if (!this.events.length) this.nar.cancel();
-    this.fireEvents(0, !first);
+    const keep = soft && !first && this.nar.busy && !this.nar.paused;
+    if (!this.events.length && !keep) this.nar.cancel();
+    this.fireEvents(0, !first && !keep);
     // read real clip lengths for the next pose in the background
     const n = this.list[i + 1];
     if (n && this.nlang === 'he') this.nar.preload(poseV2Ids(n.pose.id));
@@ -381,7 +384,7 @@ export class Player {
         else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true });
       }
     } else if (this.remain <= 0) {
-      this.beginSlot(this.idx + 1);
+      this.beginSlot(this.idx + 1, false, true);
     }
     this.updateUI();
   }

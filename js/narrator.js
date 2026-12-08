@@ -185,7 +185,7 @@ export class Narrator {
   playClip(id, text, lang) {
     return new Promise((resolve) => {
       const a = this._audio(); this.startBed();
-      let settled = false, wd = 0, blockT = 0, playing = false;
+      let settled = false, wd = 0, blockT = 0, playing = false, aborts = 0;
       const finish = (r) => {
         if (settled) return; settled = true;
         clearTimeout(wd); clearTimeout(blockT); a.onended = a.onerror = a.onplaying = a.onpause = null;
@@ -198,7 +198,13 @@ export class Narrator {
         let p; try { p = a.play(); } catch { return finish('rejected'); }
         p?.then?.(() => { if (settled) return; this.unlocked = true; this.setBlocked(false); clearTimeout(blockT); }, (e) => {
           if (settled) return;
-          if (e?.name === 'AbortError') return;                       // src changed or pause() raced: a newer clip owns the element
+          if (e?.name === 'AbortError') {
+            // Our own src change only happens after this clip settled, so an abort of a still-current clip came from outside (the OS, a
+            // pause() that raced, a load reset). Waiting for the watchdog would be 10+ s of silence: retry this same clip once, then give up.
+            if (this._cur !== rec) return;
+            if (aborts++ < 1) { setTimeout(() => { if (!settled && this._cur === rec && !this.paused) start(); }, 60); return; }
+            return finish('rejected');
+          }
           if (e?.name === 'NotAllowedError') {                        // autoplay policy: ask for a tap, keep the schedule moving with captions
             this.unlocked = false; this.setBlocked(true);
             clearTimeout(wd); clearTimeout(blockT);

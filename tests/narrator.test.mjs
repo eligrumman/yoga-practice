@@ -10,7 +10,7 @@ let tapped = false;
 class FakeAudio {
   constructor() { constructed++; this.paused = true; this.ended = false; this.duration = 0.05; this._src = ''; this.volume = 1; }
   get src() { return this._src; }
-  set src(v) { this._src = v; this.ended = false; }
+  set src(v) { this._src = v; this.ended = false; if (this._pend) { const r = this._pend; this._pend = null; r(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' })); } }
   setAttribute() {}
   removeAttribute() {} load() {}
   pause() { this.paused = true; }
@@ -21,6 +21,9 @@ class FakeAudio {
     if (b === 'deny' && !tapped) return Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
     if (b === 'error') { setTimeout(() => this.onerror?.(), 1); return Promise.resolve(); }
     if (b === 'hang') return new Promise(() => {});
+    if (b === 'abort-once' && !this._abortedOnce?.[id]) { (this._abortedOnce ||= {})[id] = true; return Promise.reject(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' })); }
+    if (b === 'abort-always') return Promise.reject(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
+    if (b === 'slow-load') return new Promise((_, rej) => { this._pend = rej; });   // play() pending while the file loads; rejects AbortError when src changes (WebKit)
     this.paused = false;
     setTimeout(() => { this.onplaying?.(); }, 1);
     setTimeout(() => { this.paused = true; this.ended = true; this.onpause?.(); this.onended?.(); }, 6);
@@ -123,6 +126,39 @@ async function body(ok) {
     n.pause(); n.startBed(); ok(n.bed.paused === true, 'narrator: startBed() never restarts the bed while the session is paused');
     n.release();
     { const fresh = mk(); ok(fresh.bed === null, 'narrator: no bed element exists before the first gesture / clip'); }
+  }
+
+  // 10. AbortError races (webkit-iphone cold start, 2026-12-04/05/07/08)
+  {
+    // 10a. a clip whose play() is aborted from outside while it is still current is retried once and then plays (no 10 s watchdog wait)
+    const n = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.breath'] = 'abort-once'; n.startTimeout = 3000;
+    const t0 = Date.now(); n.say(IDS); await until(() => n.spoken.length === 4 && !n.busy && !n.queue.length, 4000); await sleep(30);
+    ok(n.failed.length === 0 && n.spoken.filter((s) => s.via === 'mp3').length === 4, 'narrator: an externally aborted play() is retried once and the clip plays (nothing skipped)');
+    ok(Date.now() - t0 < 1500, `narrator: the abort retry does not wait for the load watchdog (${Date.now() - t0} ms)`);
+    // 10b. aborted again after the retry: the clip is dropped quickly (device voice), the queue continues
+    const m = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.breath'] = 'abort-always'; m.startTimeout = 3000;
+    const t1 = Date.now(); m.say(IDS); await until(() => m.spoken.length >= 4 && !m.busy && !m.queue.length, 4000); await sleep(30);
+    ok(m.failed.some((f) => f.id === 'session.intro.breath' && f.reason === 'rejected') && Date.now() - t1 < 1500, `narrator: a clip aborted twice is skipped without waiting for the watchdog (${Date.now() - t1} ms)`);
+    ok(m.spoken.filter((s) => s.via === 'tts').length === 1 && m.spoken.at(-1).id === 'session.intro.start', 'narrator: the aborted clip falls back to the device voice, the later clips still run');
+    // 10c. flush while a clip is still loading (play() pending): its AbortError must not disturb the next clip
+    const q = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.arrive'] = 'slow-load';
+    q.say(['session.intro.arrive']); await sleep(30);
+    delete behaviour['session.intro.arrive'];
+    q.say(['session.intro.breath', 'session.intro.safety'], { flush: true });
+    await until(() => q.spoken.length === 3 && !q.busy && !q.queue.length, 3000); await sleep(40);
+    ok(q.failed.length === 0 && q.spoken.map((s) => s.id).join() === ['session.intro.arrive', 'session.intro.breath', 'session.intro.safety'].join(), 'narrator: a flushed clip with a pending play() (AbortError) does not skip or stall the next clips');
+    // 10d. a clip queued behind a playing one is not cut (soft flush in the player = say() without flush): order kept, each plays to its end
+    const w = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k];
+    w.say(['session.intro.arrive']); await sleep(2); w.say(['session.intro.breath']);
+    await until(() => w.spoken.length === 2 && !w.busy && !w.queue.length, 3000); await sleep(30);
+    ok(w.spoken.map((s) => s.id).join() === 'session.intro.arrive,session.intro.breath' && w.failed.length === 0, 'narrator: say() without flush queues behind the clip being played');
+  }
+  // the player must not flush the end-of-transition announcement ("next" + pose name) when the pose starts on its own
+  {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../js/player.js', import.meta.url), 'utf8');
+    ok(/beginSlot\(this\.idx \+ 1, false, true\)/.test(src) && /const keep = soft && !first && this\.nar\.busy/.test(src) && /this\.fireEvents\(0, !first && !keep\)/.test(src),
+      'player: the pose that starts at the end of the transition does not cut the "next + name" announcement still playing');
   }
 
   // ---- id coverage: every Hebrew id any plan can request has a manifest entry, a file, and text

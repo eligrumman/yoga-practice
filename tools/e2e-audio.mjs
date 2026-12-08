@@ -189,8 +189,15 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
   const rej = ev.filter((e) => e.type === 'play-REJECTED'); if (rej.length) failures.push(`${rej.length} play() rejection(s): ${[...new Set(rej.map((r) => r.err))].join(' | ')}`);
   const errs = ev.filter((e) => ['error', 'page-error', 'unhandled-rejection'].includes(e.type)); if (errs.length) failures.push(`${errs.length} media/page error(s): ${errs.slice(0, 3).map((e) => `${e.type} ${e.src || ''} ${e.msg || e.code || ''}`).join(' | ')}`);
   // stall: a clip that ended but whose successor started more than pause+4 s later (max pause in the intro is 8 s)
-  const mp3 = clips.filter((c) => c.played && c.tEnd != null).sort((a, b) => a.tStart - b.tStart);
-  const gaps = []; for (let i = 1; i < mp3.length; i++) gaps.push(+((mp3[i].tStart - mp3[i - 1].tEnd) / 1000).toFixed(1));
+  // Per play INSTANCE on the clip element (ids repeat: common.next plays once per transition, and play() events carry the previous src, so pairing by id is wrong).
+  // 2026-12-08: the old by-id pairing made cut clips look like 12-16 s silences. Silence = from the end of one instance to the start of the next.
+  const inst = []; { let cur = null; for (const e of ev) { if (!e.el || e.src === 'data:bed' || e.src === 'data:silence') continue;
+    if (e.type === 'playing') { cur = { src: e.src, start: e.t, end: null, ended: false }; inst.push(cur); }
+    else if (cur && ['ended', 'pause', 'emptied', 'abort'].includes(e.type) && cur.end == null) { cur.end = e.t; cur.ended = e.type === 'ended' || (e.type === 'pause' && e.ct >= (e.dur || 1e9) - 0.3); } } }
+  const gaps = []; for (let i = 1; i < inst.length; i++) if (inst[i - 1].end != null) gaps.push(+((inst[i].start - inst[i - 1].end) / 1000).toFixed(1));
+  // a clip that started but was cut by the next one (flush) is a clip the user only half heard; the last instance of the run is cut by the timer, ignore it
+  const cut = inst.slice(0, -1).filter((x) => !x.ended && x.end != null);
+  if (cut.length) failures.push(`${cut.length} clip(s) started but were cut before the end: ${cut.slice(0, 4).map((x) => `${x.src.replace(/^audio\/he\//, '')}@${x.start}ms`).join(', ')}`);
   const stall = gaps.filter((g) => g > 12).length; if (stall) failures.push(`${stall} inter-clip gap(s) over 12 s: ${gaps.join(', ')}`);
   // continuous stream: from the moment the keep-alive bed first plays until the end of the run it must never pause / end / empty, and every sample must see it playing
   const bedEv = ev.filter((e) => e.src === 'data:bed'); const bedStart = bedEv.find((e) => e.type === 'playing');
