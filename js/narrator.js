@@ -65,11 +65,23 @@ export class Narrator {
   hasVoice(lang = this.lang) { return !!this.pickVoice(lang); }
   // ids: array of segment ids spoken one after another (composite announcements)
   // entries: 'id' | {id, pause (s of silence after the clip)} | function (called when reached, e.g. end of the intro)
-  say(ids, { flush = false } = {}) {
+  say(ids, { flush = false, grace = 0 } = {}) {
     if (!Array.isArray(ids)) ids = [ids];
-    if (flush) this.cancel();
+    if (flush) {
+      // grace (s): a clip that is within `grace` seconds of its end is finished instead of cut mid-word; the queued rest is dropped, ids play after it
+      const rem = grace > 0 ? this.remaining() : null;
+      if (rem != null && rem <= grace && this.busy && !this.paused) this.queue = [];
+      else this.cancel();
+    }
     this.queue.push(...ids);
     this.pump();
+  }
+  // seconds left of the mp3 being played right now (null: nothing playing / unknown)
+  remaining() {
+    const a = this.el;
+    if (!this._cur || !a || a.paused || a.ended) return null;
+    const d = a.duration, t = a.currentTime;
+    return Number.isFinite(d) && d > 0 && Number.isFinite(t) ? Math.max(0, d - t) : null;
   }
   // Clip length: real mp3 duration when known, else the estimate (2.3 s + 0.65 s/word)
   dur(id) {

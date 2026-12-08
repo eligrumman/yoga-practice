@@ -6,7 +6,7 @@ import { collectHeIds, checkDisk, manifestSet } from '../tools/audio-coverage.mj
 // ---- fakes (no DOM): an Audio whose behaviour per file is scripted
 let constructed = 0;
 const behaviour = {}; // id -> 'ok' | 'error' | 'hang' | 'deny' (NotAllowedError until unlocked by a tap) | 'abort'
-let tapped = false;
+let tapped = false, FAKE_STARTED = [], FAKE_ENDED = [];
 class FakeAudio {
   constructor() { constructed++; this.paused = true; this.ended = false; this.duration = 0.05; this._src = ''; this.volume = 1; }
   get src() { return this._src; }
@@ -25,6 +25,7 @@ class FakeAudio {
     if (b === 'abort-always') return Promise.reject(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
     if (b === 'slow-load') return new Promise((_, rej) => { this._pend = rej; });   // play() pending while the file loads; rejects AbortError when src changes (WebKit)
     this.paused = false;
+    if (b === 'near-end' || b === 'mid') { this.duration = 3; this.currentTime = b === 'near-end' ? 2.4 : 0.5; (FAKE_STARTED ||= []).push(id); setTimeout(() => { this.onplaying?.(); }, 1); setTimeout(() => { if (this._src.includes(id)) { this.paused = true; this.ended = true; (FAKE_ENDED ||= []).push(id); this.onpause?.(); this.onended?.(); } }, 120); return Promise.resolve(); }
     setTimeout(() => { this.onplaying?.(); }, 1);
     setTimeout(() => { this.paused = true; this.ended = true; this.onpause?.(); this.onended?.(); }, 6);
     return Promise.resolve();
@@ -152,6 +153,16 @@ async function body(ok) {
     w.say(['session.intro.arrive']); await sleep(2); w.say(['session.intro.breath']);
     await until(() => w.spoken.length === 2 && !w.busy && !w.queue.length, 3000); await sleep(30);
     ok(w.spoken.map((s) => s.id).join() === 'session.intro.arrive,session.intro.breath' && w.failed.length === 0, 'narrator: say() without flush queues behind the clip being played');
+  }
+  // 11. grace flush: a clip within 1.5 s of its end is finished, a clip with more left is cut
+  {
+    for (const [mode, expectEnded] of [['near-end', true], ['mid', false]]) {
+      const n = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.arrive'] = mode; FAKE_STARTED = []; FAKE_ENDED = [];
+      n.say(['session.intro.arrive']); await sleep(40);
+      n.say(['session.intro.breath'], { flush: true, grace: 1.5 });
+      await until(() => n.spoken.length === 2 && !n.busy && !n.queue.length, 3000); await sleep(200);
+      ok(FAKE_ENDED.includes('session.intro.arrive') === expectEnded && n.spoken.at(-1).id === 'session.intro.breath', `narrator: flush with grace ${expectEnded ? 'lets a clip that is nearly done finish' : 'still cuts a clip with plenty left'}, then the new ids play`);
+    }
   }
   // the player must not flush the end-of-transition announcement ("next" + pose name) when the pose starts on its own
   {

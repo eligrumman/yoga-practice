@@ -381,7 +381,7 @@ export class Player {
         if (lvl === 'off') { /* silent */ }
         else if (isSavasana(s.pose.id)) this.nar.say(['common.savasana_end'], { flush: true });
         else if (same) this.nar.say(['common.switch_sides'], { flush: true });
-        else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true });
+        else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true, grace: 1.5 });
       }
     } else if (this.remain <= 0) {
       this.beginSlot(this.idx + 1, false, true);

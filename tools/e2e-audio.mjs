@@ -192,8 +192,8 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
   // Per play INSTANCE on the clip element (ids repeat: common.next plays once per transition, and play() events carry the previous src, so pairing by id is wrong).
   // 2026-12-08: the old by-id pairing made cut clips look like 12-16 s silences. Silence = from the end of one instance to the start of the next.
   const inst = []; { let cur = null; for (const e of ev) { if (!e.el || e.src === 'data:bed' || e.src === 'data:silence') continue;
-    if (e.type === 'playing') { cur = { src: e.src, start: e.t, end: null, ended: false }; inst.push(cur); }
-    else if (cur && ['ended', 'pause', 'emptied', 'abort'].includes(e.type) && cur.end == null) { cur.end = e.t; cur.ended = e.type === 'ended' || (e.type === 'pause' && e.ct >= (e.dur || 1e9) - 0.3); } } }
+    if (e.type === 'playing') { cur = { src: e.src, start: e.t, end: null, ended: false, dur: e.dur }; inst.push(cur); }
+    else if (cur && ['ended', 'pause', 'emptied', 'abort'].includes(e.type) && cur.end == null) { cur.end = e.t; cur.ended = e.type === 'ended' || (e.type === 'pause' && e.ct >= (cur.dur || 1e9) - 0.3) || (cur.dur && (e.t - cur.start) / 1000 >= cur.dur - 0.35); } } }
   const gaps = []; for (let i = 1; i < inst.length; i++) if (inst[i - 1].end != null) gaps.push(+((inst[i].start - inst[i - 1].end) / 1000).toFixed(1));
   // a clip that started but was cut by the next one (flush) is a clip the user only half heard; the last instance of the run is cut by the timer, ignore it
   const cut = inst.slice(0, -1).filter((x) => !x.ended && x.end != null);
