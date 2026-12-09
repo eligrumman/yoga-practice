@@ -157,6 +157,33 @@ export default function dailyGeometry(ok) {
     const J2 = (l, n) => SJ[l][seqs[l].findIndex((s) => s.name === n)].J;
     ok(J2(2, 'full-plank').ankleR[1] > J2(1, 'knees-plank').ankleR[1] + 10, 'sun-salutation-a: L2 plank has the legs lifted, L1 plank is on the knees');
   }
+  // 2026-12-09: plank L2 lifts one leg clearly (text: "lift one leg behind you"), bridge shoulders/head on the floor, vertical shins, hips rise per level
+  {
+    const pl = [0, 1, 2].map((l) => solved('plank', l)), lowOf = (S, ids) => Math.min(...S.prims.filter((p) => ids.includes(p.id)).map((p) => primBox(p).lo));
+    ok(lowOf(pl[0], ['shankR', 'thighR']) <= 2.5 && contacts(pl[0]).handR && contacts(pl[0]).handL, 'plank L0: knees and hands on the floor');
+    for (const l of [1, 2]) {
+      const J = pl[l].J, c = contacts(pl[l]);
+      const sh = J.shoulderR, an = J.ankleR, t = (J.pelvis[0] - sh[0]) / (an[0] - sh[0]), dev = Math.abs(sh[1] + t * (an[1] - sh[1]) - J.pelvis[1]);
+      ok(dev <= 3, `plank L${l}: shoulder-hip-ankle in one straight line (hip ${dev.toFixed(1)} cm off the line)`);
+      ok(c.handR && c.handL && c.footR, `plank L${l}: both hands and the standing toes on the floor`);
+    }
+    ok(contacts(pl[1]).footL && !contacts(pl[2]).footL, 'plank: L1 both toes down, L2 left foot off the floor');
+    const Jb = pl[1].J, Jc = pl[2].J;
+    ok(Jc.ankleL[1] - Jb.ankleL[1] >= 25 && Jc.ankleL[1] >= Jc.pelvis[1] + 3, `plank L2: lifted foot ${f1([Jc.ankleL[1] - Jb.ankleL[1]])} cm above its L1 height, at or above hip height`);
+    const legStraight = Math.abs(fr('plank', 2).kneeL[2]) <= 3; ok(legStraight, 'plank L2: the lifted leg stays straight');
+    ok(rms(pl[1].J, pl[2].J) >= 8, `plank: L1 and L2 clearly different (rms ${rms(pl[1].J, pl[2].J).toFixed(1)} >= 8)`);
+    const br = [0, 1, 2].map((l) => solved('bridge', l));
+    br.forEach((S, l) => {
+      const J = S.J, c = contacts(S);
+      ok(c.handR && c.handL && c.footR && c.footL, `bridge L${l}: palms and both feet on the floor`);
+      ok(Math.abs(J.kneeR[0] - J.ankleR[0]) / (J.kneeR[1] - J.ankleR[1]) <= 0.07, `bridge L${l}: shins vertical (knee ${f1([J.kneeR[0] - J.ankleR[0]])} cm from over the ankle)`);
+      ok(Math.abs(J.ankleR[2] - J.hipR[2]) <= 3 && J.hipR[2] - J.hipL[2] > 15, `bridge L${l}: feet hip-width, under the hip joints`);
+      ok(lowOf(S, ['trap']) <= 2.5 && lowOf(S, ['chest']) <= 2.5, `bridge L${l}: upper back and shoulders rest on the floor (${lowOf(S, ['trap']).toFixed(1)} cm)`);
+      ok(lowOf(S, ['h_hair', 'h_bun', 'h_head']) <= 1.5, `bridge L${l}: head on the floor`);
+      const ip = interpen(J).filter((x) => x.depth > 1); ok(ip.length === 0, `bridge L${l}: no limb overlap deeper than 1 cm`);
+    });
+    ok(br[1].J.pelvis[1] > br[0].J.pelvis[1] + 6 && br[2].J.pelvis[1] > br[1].J.pelvis[1] + 6, `bridge: hips rise at each level (${f1(br.map((S) => S.J.pelvis[1]))} cm)`);
+  }
   // 2026-12-05: the "+10 s" button keeps its sign left of the digits in RTL (bdi dir=ltr around the number)
   ok(/el\('bdi', \{ dir: 'ltr' \}, '\+10'\)/.test(readFileSync(new URL('../js/player.js', import.meta.url), 'utf8')), 'player: "+10" is wrapped in <bdi dir=ltr> so RTL does not flip the sign');
 }
