@@ -12,7 +12,8 @@ import { transcriptFor } from './transcript.js';
 import { music, MOODS, normMood } from './music.js';
 import { shouldWaitForSide } from './sideswitch.js';
 import { isSavasana } from './health.js';
-
+// a narration clip still playing when the hold ends is finished (up to this many seconds left), then 'next + name' follows; short holds (3 breaths) plus cold clip loads overrun the plan by a few seconds
+const END_GRACE = 6;
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -381,7 +382,7 @@ export class Player {
         if (lvl === 'off') { /* silent */ }
         else if (isSavasana(s.pose.id)) this.nar.say(['common.savasana_end'], { flush: true });
         else if (same) this.nar.say(['common.switch_sides'], { flush: true });
-        else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true, grace: 1.5 });
+        else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true, grace: END_GRACE });
       }
     } else if (this.remain <= 0) {
       this.beginSlot(this.idx + 1, false, true);

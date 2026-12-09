@@ -164,6 +164,17 @@ async function body(ok) {
       ok(FAKE_ENDED.includes('session.intro.arrive') === expectEnded && n.spoken.at(-1).id === 'session.intro.breath', `narrator: flush with grace ${expectEnded ? 'lets a clip that is nearly done finish' : 'still cuts a clip with plenty left'}, then the new ids play`);
     }
   }
+  // 11b. wide grace (player END_GRACE 6 s): a clip with 2.5 s left is finished, not cut mid-sentence
+  {
+    const n = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.arrive'] = 'mid'; FAKE_STARTED = []; FAKE_ENDED = [];
+    n.say(['session.intro.arrive']); await sleep(40);
+    n.say(['session.intro.breath'], { flush: true, grace: 6 });
+    await until(() => n.spoken.length === 2 && !n.busy && !n.queue.length, 3000); await sleep(200);
+    ok(FAKE_ENDED.includes('session.intro.arrive') && n.spoken.at(-1).id === 'session.intro.breath', 'narrator: grace 6 lets a clip with 2.5 s left finish before the next announcement');
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../js/player.js', import.meta.url), 'utf8');
+    ok(/const END_GRACE = 6;/.test(src) && /grace: END_GRACE/.test(src), 'player: end-of-hold announcement uses END_GRACE (6 s)');
+  }
   // the player must not flush the end-of-transition announcement ("next" + pose name) when the pose starts on its own
   {
     const { readFileSync } = await import('node:fs');
