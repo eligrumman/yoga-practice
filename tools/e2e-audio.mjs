@@ -198,7 +198,13 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
   // a clip that started but was cut by the next one (flush) is a clip the user only half heard; the last instance of the run is cut by the timer, ignore it
   const cut = inst.slice(0, -1).filter((x) => !x.ended && x.end != null);
   if (cut.length) failures.push(`${cut.length} clip(s) started but were cut before the end: ${cut.slice(0, 4).map((x) => `${x.src.replace(/^audio\/he\//, '')}@${x.start}ms`).join(', ')}`);
-  const stall = gaps.filter((g) => g > 12).length; if (stall) failures.push(`${stall} inter-clip gap(s) over 12 s: ${gaps.join(', ')}`);
+  // A long gap is a stall only if the narrator was busy or had clips queued during it (a clip waiting to load / play). A gap where it sat idle with an empty queue is planned silence
+  // inside a long hold (the plan has no more lines for that pose), not dead air. (2026-12-09: beginner-foundations holds of 6-8 breaths have 9-14 s of planned silence.)
+  const stall = inst.slice(1).filter((x, i) => {
+    const prev = inst[i]; if (prev.end == null || (x.start - prev.end) / 1000 <= 12) return false;
+    const inGap = samples.filter((sm) => sm.t + (tPlayOff || 0) > prev.end + 500 && sm.t + (tPlayOff || 0) < x.start);
+    return !inGap.length || inGap.filter((sm) => sm.busy || sm.q > 0).length >= 6; // a stall = busy/queued for ~6 s or more (a few samples are the normal clip load at the end of the silence)
+  }).length; if (stall) failures.push(`${stall} inter-clip gap(s) over 12 s with the narrator busy or queued (stalled load): ${gaps.join(', ')}`);
   // continuous stream: from the moment the keep-alive bed first plays until the end of the run it must never pause / end / empty, and every sample must see it playing
   const bedEv = ev.filter((e) => e.src === 'data:bed'); const bedStart = bedEv.find((e) => e.type === 'playing');
   const bedBreaks = bedStart ? bedEv.filter((e) => ['pause', 'ended', 'emptied', 'abort', 'error'].includes(e.type) && e.t > bedStart.t) : [];
