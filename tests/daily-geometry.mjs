@@ -186,4 +186,23 @@ export default function dailyGeometry(ok) {
   }
   // 2026-12-05: the "+10 s" button keeps its sign left of the digits in RTL (bdi dir=ltr around the number)
   ok(/el\('bdi', \{ dir: 'ltr' \}, '\+10'\)/.test(readFileSync(new URL('../js/player.js', import.meta.url), 'utf8')), 'player: "+10" is wrapped in <bdi dir=ltr> so RTL does not flip the sign');
+  // 2026-12-10 chair: knees over the ankles (not past the toes), flat feet, forward lean 30-45 deg at L1/L2 with a long spine, levels differ in depth and arms
+  { const S = [0, 1, 2].map((l) => solved('chair', l)), J = S.map((x) => x.J);
+    const lean = J.map((j) => Math.atan2(j.shoulderR[0] - j.hipR[0], j.shoulderR[1] - j.hipR[1]) * 180 / Math.PI);
+    const armV = J.map((j) => Math.atan2(j.wristR[0] - j.shoulderR[0], j.wristR[1] - j.shoulderR[1]) * 180 / Math.PI);
+    for (const l of [0, 1, 2]) {
+      const j = J[l], kx = j.kneeR[0] - j.ankleR[0];
+      ok(kx >= -2 && kx <= 10 && j.kneeR[0] < j.toeR[0] - 8, `chair L${l}: knee over the ankle, behind the toes (knee ${kx.toFixed(1)} cm ahead of ankle, ${(j.toeR[0] - j.kneeR[0]).toFixed(1)} cm behind toe)`);
+      ok(j.heelR[1] <= 4.5 && j.toeR[1] <= 4.5 && Math.abs(j.heelR[1] - j.toeR[1]) < 1.5, `chair L${l}: feet flat, heel and toe on the floor (heel y ${j.heelR[1].toFixed(1)}, toe y ${j.toeR[1].toFixed(1)})`);
+      ok(j.hipR[0] < j.ankleR[0] - 15, `chair L${l}: hips sit back behind the heels (${(j.ankleR[0] - j.hipR[0]).toFixed(1)} cm)`);
+      ok(interpen(j).filter((x) => x.depth > 1).length === 0, `chair L${l}: no limb overlap deeper than 1 cm`);
+      const sp = bend(fr('chair', l)) - fr('chair', l).pelvis.rot[2]; ok(Math.abs(sp) <= 6, `chair L${l}: spine stays long (no spine bend beyond ${sp.toFixed(1)} deg)`);
+    }
+    ok(lean[1] >= 30 && lean[1] <= 45 && lean[2] >= 33 && lean[2] <= 45, `chair: torso leans forward 30-45 deg at L1/L2 (${f1(lean)})`);
+    ok(lean[0] >= 15 && lean[0] < lean[1], `chair L0: shallower lean than L1 (${f1(lean)})`);
+    ok(J[0].hipR[1] > J[1].hipR[1] + 8 && J[1].hipR[1] > J[2].hipR[1] + 10, `chair: hips lower at each level (${f1(J.map((j) => j.hipR[1]))} cm)`);
+    ok(J[0].wristR[1] < J[0].shoulderR[1] + 5 && J[1].wristR[1] > J[1].shoulderR[1] + 40 && J[2].wristR[1] > J[2].shoulderR[1] + 40, 'chair: L0 arms forward, L1/L2 arms overhead');
+    ok(armV[1] <= 40 && armV[2] <= 40 && Math.abs(armV[1] - lean[1]) <= 12 && Math.abs(armV[2] - lean[2]) <= 12, `chair L1/L2: arms in line with the torso (arm ${f1(armV)} vs lean ${f1(lean)})`);
+    const d = (A, B) => Math.sqrt(Object.keys(A).reduce((a, k) => a + (A[k][0] - A.pelvis[0] - B[k][0] + B.pelvis[0]) ** 2 + (A[k][1] - B[k][1]) ** 2 + (A[k][2] - B[k][2]) ** 2, 0) / Object.keys(A).length);
+    ok(d(J[1], J[2]) >= 12 && d(J[0], J[1]) >= 12, `chair: levels clearly distinct (rms ${d(J[0], J[1]).toFixed(1)}, ${d(J[1], J[2]).toFixed(1)} >= 12)`); }
 }

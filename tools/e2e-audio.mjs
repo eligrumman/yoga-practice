@@ -128,12 +128,19 @@ async function runEngine(name) {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(dir, '01-home.png') });
   // tap the play button of the --plan card on home (a real touch/mouse gesture); older builds without data-plan: the first starter card
+  // 2026-12-10: wait for the cards to render before choosing. The old code checked count() at once and, on a slow cold load
+  // (the pose specs were not fetched yet, 0 cards in the DOM), fell back to the FIRST starter card = day 1, so --plan starter-day-3
+  // ran day 1 ("requested order differs": easy-seat instead of cat-cow). Fall back to the first card only for older builds without data-plan.
   const byId = page.locator(`button[data-plan="${PLAN}"]`).first();
-  const card = (await byId.count()) ? byId : page.locator(`#starter .btn.primary`).first();
+  await page.locator('#starter .btn.primary').first().waitFor({ state: 'attached', timeout: 60000 });
+  const card = (await byId.count()) ? byId : page.locator(`#starter .btn.primary`).first();  // cards render in one pass, so data-plan is present whenever any card is
   await card.scrollIntoViewIfNeeded();
   const isTouch = !!ctxOpts.hasTouch;
   if (isTouch) await card.tap(); else await card.click();
   log(`tapped play on the ${PLAN} card (${isTouch ? 'touch' : 'mouse'})`);
+  await page.waitForTimeout(300);
+  const hashNow = await page.evaluate(() => location.hash);
+  if (!hashNow.endsWith(`preset:${PLAN}`)) throw new Error(`harness: tapped the wrong card, hash ${hashNow} but --plan ${PLAN}`);
   const tPlay = Date.now();
   const exp = await expectedIds(PLAN);
   log(`expected intro: ${exp.intro.join(', ')}; pose-1 t=0: ${exp.first.join(', ')}`);
