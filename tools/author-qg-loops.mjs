@@ -39,7 +39,7 @@ function fit(f0, unknowns, targets, { prior = 0.02, iters = 14 } = {}) {
 }
 
 const LEG = (s) => [[`hip${s}`, 0], [`hip${s}`, 1], [`hip${s}`, 2], [`knee${s}`, 2], [`ankle${s}`, 0], [`ankle${s}`, 1], [`ankle${s}`, 2]];
-const feetT = (J0) => ['R', 'L'].flatMap((s) => [`ankle${s}`, `toe${s}`, `heel${s}`].map((k) => [k, J0[k], 1]));
+const feetT = (J0, w = 1) => ['R', 'L'].flatMap((s) => [`ankle${s}`, `toe${s}`, `heel${s}`].map((k) => [k, J0[k], w]));
 const sin = Math.sin, cos = Math.cos, TAU = 2 * Math.PI;
 const phase = (k) => (TAU * k) / N;
 
@@ -60,7 +60,7 @@ const SPEC = {
     let f = cloneFrame(H);
     f.pelvis.pos = [R * sin(p), 0, R * cos(p)];                      // circle of the pelvis in the horizontal plane
     const J0 = solve(H).J;
-    f = fit(f, [...LEG('R'), ...LEG('L')], feetT(J0), { prior: 0.03 });
+    f = fit(f, [...LEG('R'), ...LEG('L')], feetT(J0, 4), { prior: 0.004, iters: 30 }); // 2026-12-11: stronger foot pins, L2 drift 1.24 -> planted
     return fit(f, [['spine1', 0], ['spine1', 2], ['spine2', 0], ['spine2', 2], ['spine3', 0], ['spine3', 2], ['neck', 0], ['neck', 2]], [['head', J0.head, 1], ['neckTop', J0.neckTop, 0.3]], { prior: 0.05 });
   } },
   'qg-knee-eight': { T: [14, 12, 12], hold: false, build(H, l, p) {

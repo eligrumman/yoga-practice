@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { POSES } from '../data/poses.js';
 import { poseFrames } from '../js/figure.js';
-import { solve, primBox } from '../js/rig.js';
+import { solve, primBox, splineFrames } from '../js/rig.js';
 import { interpen, contacts } from '../tools/audit-figures.mjs';
 
 export default function dailyGeometry(ok) {
@@ -239,4 +239,18 @@ export default function dailyGeometry(ok) {
   ok(heel[2] <= 4, `downward-dog L2: heel reaches toward the floor (${heel[2].toFixed(1)} cm <= 4)`);
   ok(heel[0] >= 12, `downward-dog L0: heels clearly off the floor (${heel[0].toFixed(1)} cm >= 12)`);
   ok(dg[1].J.hipR[1] > dg[0].J.hipR[1] + 3 && dg[1].J.hipR[1] > dg[2].J.hipR[1] + 3, `downward-dog L1: hips highest (${f1(dg.map((S) => S.J.hipR[1]))} cm)`);
+  // cow: clear arch with the head lifting, contacts kept (tabletop hands, knees and feet planted)
+  const cw = [0, 1, 2].map((l) => solved('cow', l));
+  const sagOf = (S) => { const w = S.prims.find((q) => q.id === 'waist').pts, a = w[2], b = w[4], J = S.J, h = J.pelvis, sh = J.shoulderR; const ln = (X) => h[1] + (X - h[0]) * (sh[1] - h[1]) / (sh[0] - h[0]); return ((ln(a[0]) - a[1]) + (ln(b[0]) - b[1])) / 2; };
+  const sag = cw.map(sagOf);
+  ok(sag[0] >= 4 && sag[1] >= 6.5 && sag[2] >= 9 && sag[1] > sag[0] + 1.5 && sag[2] > sag[1] + 1.5, `cow: belly sags below the hip-shoulder line, more at each level (${f1(sag)} cm; >= 4 / 6.5 / 9)`);
+  ok(cw.every((S) => lowOf(S, PALMS) <= 1.5 && lowOf(S, FEET) <= 1.5), `cow: palms and feet planted at every level (palm ${f1(cw.map((S) => lowOf(S, PALMS)))}, foot ${f1(cw.map((S) => lowOf(S, FEET)))} cm)`);
+  // qg-dragon: both feet stay planted along the whole loop (drift and sole lift)
+  for (const l of [0, 1, 2]) {
+    const fr0 = poseFrames(get('qg-dragon'), l).seq.map((q) => q.frame), n = fr0.length, sols = [];
+    for (let k = 0; k < 240; k++) { const u = (k / 240) * n, i = Math.floor(u); sols.push(solve(splineFrames(fr0, i, u - i))); }
+    const drift = Math.max(...sols.flatMap((S) => ['R', 'L'].map((s) => Math.hypot(S.J['ankle' + s][0] - sols[0].J['ankle' + s][0], S.J['ankle' + s][2] - sols[0].J['ankle' + s][2]))));
+    const lift = Math.max(...sols.flatMap((S) => ['R', 'L'].map((s) => lowOf(S, ['foot' + s, 'toes' + s]))));
+    ok(drift <= 0.5 && lift <= 1.0, `qg-dragon L${l}: feet planted along the loop (drift ${drift.toFixed(2)} cm <= 0.5, sole lift ${lift.toFixed(2)} cm <= 1.0)`);
+  }
 }

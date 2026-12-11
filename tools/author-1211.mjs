@@ -4,7 +4,8 @@
 //   child L2 (text "hips low on the heels, arms far forward"): straight arms reaching far forward, palms and forehead on the mat.
 //   downward-dog L0/L1/L2 (text "bent knees, heels off" / "almost straight legs, hips high" / "heels reach toward the floor"):
 //     palms and balls of the feet pinned at floor height while knee bend, heel height and ankle change per level.
-// Run: node tools/author-1211.mjs [child|downward-dog] [--dry]
+//   cow L0/L1/L2: a clear arch (belly sags below the hip-shoulder line by about 6/11/16 cm, tail up, chest and head lift) with palms, knees and feet pinned.
+// Run: node tools/author-1211.mjs [child|downward-dog|cow] [--dry]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { POSES } from '../data/poses.js';
 import { poseFrames } from '../js/figure.js';
@@ -92,6 +93,23 @@ if (which === 'downward-dog') {
     const S = solve(f), J = S.J;
     console.log(`dog L${l}: cost ${bc.toFixed(2)} palm lo ${lo(S, PALM).toFixed(2)} foot lo ${lo(S, FOOT).toFixed(2)} heel ${(J.heelR[1] - lo(S, FOOT)).toFixed(1)} knee ${f.kneeR[2].toFixed(1)} hip y ${J.hipR[1].toFixed(1)} pelvisRot ${f.pelvis.rot}`);
     write(l, f, ['pelvis', 'hipR', 'kneeR', 'ankleR', 'shoulderR', 'wristR', 'spine3', 'neck', 'head', 'hipL', 'kneeL', 'ankleL', 'shoulderL', 'wristL']);
+  }
+}
+if (which === 'cow') {
+  const P = [['pelvis', 2], ['spine1', 2], ['spine2', 2], ['spine3', 2], ['neck', 2], ['head', 2], ['shoulderR', 2], ['hipR', 2], ['wristR', 2]];
+  const T = [{ sag: 5, lift: 9, bend: 66 }, { sag: 8, lift: 15, bend: 56 }, { sag: 11, lift: 21, bend: 46 }];
+  for (const l of [0, 1, 2]) {
+    const { f, bc } = run(l, P, (f, S, x) => {
+      const J = S.J, w = S.prims.find((q) => q.id === 'waist').pts, a = w[2], b = w[4], hip = [J.pelvis[0], J.pelvis[1]], sh = J.shoulderR;
+      const line = (X) => hip[1] + (X - hip[0]) * (sh[1] - hip[1]) / (sh[0] - hip[0]);
+      const sag = ((line(a[0]) - a[1]) + (line(b[0]) - b[1])) / 2;
+      const bend = x[0] + x[1] + x[2] + x[3];
+      return 4 * lo(S, PALM) ** 2 + 4 * lo(S, FOOT) ** 2 + 4 * (lo(S, ['shankR', 'shankL']) - 0.2) ** 2 * 0 + 3 * (sag - T[l].sag) ** 2 + 1.5 * (J.head[1] - J.shoulderR[1] - T[l].lift) ** 2 + 0.05 * (bend - T[l].bend) ** 2
+        + 2 * (J.shoulderR[0] - J.wristR[0]) ** 2 + 2 * (J.hipR[0] - J.kneeR[0]) ** 2 + 3 * interpen(J).reduce((q, o) => q + o.depth ** 2, 0) + 0.05 * (x[8] - 85) ** 2 + 2 * (J.shoulderR[1] - 70) ** 2 + 1 * (J.pelvis[1] - 56) ** 2 + 0.02 * (x[6] - 60) ** 2 + 0.5 * (x[0] - [92, 100, 108][l]) ** 2;
+    }, 8, { iters: 9000, step: 8 });
+    const S = solve(f), J = S.J, w = S.prims.find((q) => q.id === 'waist').pts;
+    console.log(`cow L${l}: cost ${bc.toFixed(2)} palm ${lo(S, PALM).toFixed(2)} foot ${lo(S, FOOT).toFixed(2)} knee-shank ${lo(S, ['shankR']).toFixed(2)} head-shoulder ${(J.head[1] - J.shoulderR[1]).toFixed(1)} bend ${(f.pelvis.rot[2] + f.spine1[2] + f.spine2[2] + f.spine3[2]).toFixed(1)} pelvis ${f.pelvis.rot[2].toFixed(1)}`);
+    write(l, f, ['pelvis', 'spine1', 'spine2', 'spine3', 'neck', 'head', 'shoulderR', 'shoulderL', 'hipR', 'hipL', 'wristR', 'wristL']);
   }
 }
 if (!DRY) { writeFileSync(file, serializeSpec(spec)); console.log('written'); }
