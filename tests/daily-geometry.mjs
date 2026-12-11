@@ -205,4 +205,38 @@ export default function dailyGeometry(ok) {
     ok(armV[1] <= 40 && armV[2] <= 40 && Math.abs(armV[1] - lean[1]) <= 12 && Math.abs(armV[2] - lean[2]) <= 12, `chair L1/L2: arms in line with the torso (arm ${f1(armV)} vs lean ${f1(lean)})`);
     const d = (A, B) => Math.sqrt(Object.keys(A).reduce((a, k) => a + (A[k][0] - A.pelvis[0] - B[k][0] + B.pelvis[0]) ** 2 + (A[k][1] - B[k][1]) ** 2 + (A[k][2] - B[k][2]) ** 2, 0) / Object.keys(A).length);
     ok(d(J[1], J[2]) >= 12 && d(J[0], J[1]) >= 12, `chair: levels clearly distinct (rms ${d(J[0], J[1]).toFixed(1)}, ${d(J[1], J[2]).toFixed(1)} >= 12)`); }
+
+  // 2026-12-11: child and downward-dog levels differ the way the level text says, contacts pinned within 1.5 cm
+  const lowOf = (S, ids) => Math.min(...S.prims.filter((p) => ids.includes(p.id)).map((p) => primBox(p).lo));
+  const highOf = (S, ids) => Math.max(...S.prims.filter((p) => ids.includes(p.id)).map((p) => primBox(p).hi));
+  const PALMS = ['palmR', 'fingR', 'thumbR', 'palmL', 'fingL', 'thumbL'], FEET = ['footR', 'toesR', 'footL', 'toesL'];
+  const ch = [0, 1, 2].map((l) => solved('child', l)), dg = [0, 1, 2].map((l) => solved('downward-dog', l));
+  for (const [id, Ss] of [['child', ch], ['downward-dog', dg]]) {
+    for (const l of [0, 1, 2]) {
+      const S = Ss[l];
+      ok(lowOf(S, FEET) <= 1.5, `${id} L${l}: feet on the floor (lowest foot point ${lowOf(S, FEET).toFixed(2)} cm <= 1.5)`);
+      ok(lowOf(S, PALMS) <= 1.5, `${id} L${l}: palms on the floor (lowest palm point ${lowOf(S, PALMS).toFixed(2)} cm <= 1.5)`);
+      const ip = interpen(S.J).filter((x) => x.depth > 1);
+      ok(ip.length === 0, `${id} L${l}: no limb overlap deeper than 1 cm`);
+    }
+    for (const [a, b, min] of [[0, 1, 8], [1, 2, 15]]) {
+      const d = rms(Ss[a].J, Ss[b].J);
+      ok(d >= min, `${id}: L${a} vs L${b} clearly distinct (${d.toFixed(1)} >= ${min})`);
+    }
+  }
+  // child: L1 forehead rests on the stacked hands under it, elbows bent; L2 arms straight and far forward, forehead on the mat
+  const c1 = ch[1], c2 = ch[2];
+  ok(lowOf(c1, ['h_head']) >= 3 && Math.abs(lowOf(c1, ['h_head']) - highOf(c1, ['palmR', 'palmL'])) <= 1.5, `child L1: forehead rests on the hands (head low ${lowOf(c1, ['h_head']).toFixed(1)} vs hand top ${highOf(c1, ['palmR', 'palmL']).toFixed(1)} cm)`);
+  ok(Math.abs(c1.J.wristR[2]) < 18 && Math.abs(c1.J.wristR[0] - c1.J.head[0]) < 15, `child L1: hands under the head (wrist x ${(c1.J.wristR[0] - c1.J.head[0]).toFixed(1)} from head, z ${c1.J.wristR[2].toFixed(1)})`);
+  ok(fr('child', 1).elbowR[2] > 25, `child L1: elbows bent (${fr('child', 1).elbowR[2].toFixed(1)} deg > 25)`);
+  ok(lowOf(c2, ['h_head']) <= 1.5, `child L2: forehead on the mat (${lowOf(c2, ['h_head']).toFixed(2)} cm <= 1.5)`);
+  ok(fr('child', 2).elbowR[2] <= 5 && c2.J.wristR[0] - c2.J.head[0] > 35, `child L2: arms straight, reaching far forward (elbow ${fr('child', 2).elbowR[2]} deg, wrist ${(c2.J.wristR[0] - c2.J.head[0]).toFixed(1)} cm past the head)`);
+  ok(c2.J.wristR[0] - c1.J.wristR[0] > 25, `child: L2 hands reach farther than L1 (${(c2.J.wristR[0] - c1.J.wristR[0]).toFixed(1)} cm > 25)`);
+  // downward dog: bent knees + heels high (L0), nearly straight (L1), straight with heels toward the floor (L2); hips high in L1
+  const knee = [0, 1, 2].map((l) => fr('downward-dog', l).kneeR[2]), heel = dg.map((S) => S.J.heelR[1] - lowOf(S, FEET));
+  ok(knee[0] > 25 && knee[1] > 5 && knee[1] < 20 && knee[2] <= 3, `downward-dog: knee flexion 32 / 10 / 0 per level (${f1(knee)})`);
+  ok(heel[0] > heel[1] + 5 && heel[1] > heel[2] + 4, `downward-dog: heels come down at each level (heel joint height ${f1(heel)} cm)`);
+  ok(heel[2] <= 4, `downward-dog L2: heel reaches toward the floor (${heel[2].toFixed(1)} cm <= 4)`);
+  ok(heel[0] >= 12, `downward-dog L0: heels clearly off the floor (${heel[0].toFixed(1)} cm >= 12)`);
+  ok(dg[1].J.hipR[1] > dg[0].J.hipR[1] + 3 && dg[1].J.hipR[1] > dg[2].J.hipR[1] + 3, `downward-dog L1: hips highest (${f1(dg.map((S) => S.J.hipR[1]))} cm)`);
 }
