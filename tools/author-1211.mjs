@@ -83,12 +83,16 @@ if (which === 'child') {
 if (which === 'downward-dog') {
   const P = [['pelvis', 2], ['hipR', 2], ['kneeR', 2], ['ankleR', 2], ['shoulderR', 2], ['wristR', 2], ['spine3', 2], ['neck', 2], ['head', 2]];
   // per level: knee flexion (deg), heel height above the floor (cm)
-  const T = [{ knee: 32, heel: 17 }, { knee: 10, heel: 9 }, { knee: 0, heel: 2.5 }];
+  const T = [{ knee: 32, heel: 17, hd: Number(process.env.HD0 || 118) }, { knee: 10, heel: 9, hd: Number(process.env.HD1 || 128) }, { knee: 0, heel: 2.5, hd: Number(process.env.HD2 || 135) }];
   for (const l of [0, 1, 2]) {
     const { f, bc } = run(l, P.map(([k, i]) => (k === 'pelvis' ? ['pelvis', 2] : [k, i])), (f, S, x) => {
       const J = S.J, S0 = S;
       const heel = J.heelR[1] - lo(S, FOOT);
-      return 4 * lo(S, PALM) ** 2 + 4 * lo(S, FOOT) ** 2 + 6 * (J.kneeR[2] === undefined ? 0 : 0) + 3 * (x[2] - T[l].knee) ** 2 / 25 + 2 * (heel - T[l].heel) ** 2 + 0.002 * (x[6] ** 2 + (x[7] - 4) ** 2) + 0.5 * (f.shoulderR[2] - 177) ** 2 / 25 + 3 * interpen(J).reduce((a, q) => a + q.depth ** 2, 0);
+      return 4 * lo(S, PALM) ** 2 + 4 * lo(S, FOOT) ** 2 + 6 * (J.kneeR[2] === undefined ? 0 : 0) + 3 * (x[2] - T[l].knee) ** 2 / 25 + 2 * (heel - T[l].heel) ** 2 + 0.002 * (x[6] ** 2 + (x[7] - 4) ** 2) + 0.5 * (f.shoulderR[2] - 177) ** 2 / 25 + 3 * interpen(J).reduce((a, q) => a + q.depth ** 2, 0)
+        // 2026-12-12: stance as long as a plank (hands to feet along the floor), feet behind the hips
+        + 0.05 * (Math.abs(J.wristR[0] - J.ankleR[0]) - T[l].hd) ** 2 + 0.1 * Math.max(0, J.ankleR[0] + 25) ** 2
+        // palms stay flat on the floor (normal pointing down) and L1 keeps the highest hips
+        + 60 * Math.max(0, S.hands.R.n[1] + 0.96) ** 2 * 100 + 0.08 * (J.hipR[1] - [94, 108, 95][l]) ** 2;
     }, 8, { iters: 8000, step: 8 });
     const S = solve(f), J = S.J;
     console.log(`dog L${l}: cost ${bc.toFixed(2)} palm lo ${lo(S, PALM).toFixed(2)} foot lo ${lo(S, FOOT).toFixed(2)} heel ${(J.heelR[1] - lo(S, FOOT)).toFixed(1)} knee ${f.kneeR[2].toFixed(1)} hip y ${J.hipR[1].toFixed(1)} pelvisRot ${f.pelvis.rot}`);

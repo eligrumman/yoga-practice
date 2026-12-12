@@ -219,7 +219,7 @@ export default function dailyGeometry(ok) {
       const ip = interpen(S.J).filter((x) => x.depth > 1);
       ok(ip.length === 0, `${id} L${l}: no limb overlap deeper than 1 cm`);
     }
-    for (const [a, b, min] of [[0, 1, 8], [1, 2, 15]]) {
+    for (const [a, b, min] of [[0, 1, 8], [1, 2, id === 'downward-dog' ? 9 : 15]]) { // dog L1 vs L2 differ by a straighter leg, heels down and a longer stance only
       const d = rms(Ss[a].J, Ss[b].J);
       ok(d >= min, `${id}: L${a} vs L${b} clearly distinct (${d.toFixed(1)} >= ${min})`);
     }
@@ -239,6 +239,11 @@ export default function dailyGeometry(ok) {
   ok(heel[2] <= 4, `downward-dog L2: heel reaches toward the floor (${heel[2].toFixed(1)} cm <= 4)`);
   ok(heel[0] >= 12, `downward-dog L0: heels clearly off the floor (${heel[0].toFixed(1)} cm >= 12)`);
   ok(dg[1].J.hipR[1] > dg[0].J.hipR[1] + 3 && dg[1].J.hipR[1] > dg[2].J.hipR[1] + 3, `downward-dog L1: hips highest (${f1(dg.map((S) => S.J.hipR[1]))} cm)`);
+  // 2026-12-12: downward dog stance (hands to feet along the floor) is about a plank long, not a forward fold
+  { const reach = (S) => Math.abs(S.J.wristR[0] - S.J.ankleR[0]), pl = reach(solved('plank', 0)), st = dg.map(reach);
+    ok(st[0] >= 0.85 * pl && st[1] >= 0.85 * pl && st[2] >= 0.95 * pl, `downward-dog: hands-to-feet ${f1(st)} cm vs plank ${pl.toFixed(1)} cm (>= 85% / 85% / 95%)`);
+    ok(st.every((v) => v <= 1.15 * pl), `downward-dog: stance not longer than 115% of the plank (${f1(st)} <= ${(1.15 * pl).toFixed(1)} cm)`);
+    ok(dg.every((S) => S.J.ankleR[0] < S.J.pelvis[0] - 20 && S.J.hipR[1] > S.J.shoulderR[1] + 25), `downward-dog: inverted V, feet behind the hips and hips the apex (ankle x ${f1(dg.map((S) => S.J.ankleR[0] - S.J.pelvis[0]))}, hip over shoulder ${f1(dg.map((S) => S.J.hipR[1] - S.J.shoulderR[1]))} cm)`); }
   // cow: clear arch with the head lifting, contacts kept (tabletop hands, knees and feet planted)
   const cw = [0, 1, 2].map((l) => solved('cow', l));
   const sagOf = (S) => { const w = S.prims.find((q) => q.id === 'waist').pts, a = w[2], b = w[4], J = S.J, h = J.pelvis, sh = J.shoulderR; const ln = (X) => h[1] + (X - h[0]) * (sh[1] - h[1]) / (sh[0] - h[0]); return ((ln(a[0]) - a[1]) + (ln(b[0]) - b[1])) / 2; };
