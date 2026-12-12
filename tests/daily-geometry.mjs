@@ -244,6 +244,11 @@ export default function dailyGeometry(ok) {
     ok(st[0] >= 0.85 * pl && st[1] >= 0.85 * pl && st[2] >= 0.95 * pl, `downward-dog: hands-to-feet ${f1(st)} cm vs plank ${pl.toFixed(1)} cm (>= 85% / 85% / 95%)`);
     ok(st.every((v) => v <= 1.15 * pl), `downward-dog: stance not longer than 115% of the plank (${f1(st)} <= ${(1.15 * pl).toFixed(1)} cm)`);
     ok(dg.every((S) => S.J.ankleR[0] < S.J.pelvis[0] - 20 && S.J.hipR[1] > S.J.shoulderR[1] + 25), `downward-dog: inverted V, feet behind the hips and hips the apex (ankle x ${f1(dg.map((S) => S.J.ankleR[0] - S.J.pelvis[0]))}, hip over shoulder ${f1(dg.map((S) => S.J.hipR[1] - S.J.shoulderR[1]))} cm)`); }
+  // 2026-12-12: warrior-3 L2 text says "heel no higher than the pelvis, arms forward beside the ears"; L1 body parallel
+  { const w3 = [0, 1, 2].map((l) => solved('warrior-3', l).J);
+    ok(w3[2].heelL[1] <= w3[2].pelvis[1] + 0.5, `warrior-3 L2: lifted heel no higher than the pelvis (heel ${w3[2].heelL[1].toFixed(1)} vs pelvis ${w3[2].pelvis[1].toFixed(1)} cm)`);
+    ok(Math.abs(w3[1].head[1] - w3[1].pelvis[1]) <= 4 && Math.abs(w3[2].head[1] - w3[2].pelvis[1]) <= 4, `warrior-3 L1/L2: torso parallel to the floor (head vs pelvis height ${(w3[1].head[1] - w3[1].pelvis[1]).toFixed(1)}, ${(w3[2].head[1] - w3[2].pelvis[1]).toFixed(1)} cm, within 4)`);
+    ok(w3[2].heelL[1] >= w3[2].pelvis[1] - 15, `warrior-3 L2: back leg still lifted level with the body (heel ${w3[2].heelL[1].toFixed(1)} >= pelvis - 15)`); }
   // cow: clear arch with the head lifting, contacts kept (tabletop hands, knees and feet planted)
   const cw = [0, 1, 2].map((l) => solved('cow', l));
   const sagOf = (S) => { const w = S.prims.find((q) => q.id === 'waist').pts, a = w[2], b = w[4], J = S.J, h = J.pelvis, sh = J.shoulderR; const ln = (X) => h[1] + (X - h[0]) * (sh[1] - h[1]) / (sh[0] - h[0]); return ((ln(a[0]) - a[1]) + (ln(b[0]) - b[1])) / 2; };
