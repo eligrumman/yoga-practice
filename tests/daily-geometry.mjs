@@ -263,4 +263,32 @@ export default function dailyGeometry(ok) {
     const lift = Math.max(...sols.flatMap((S) => ['R', 'L'].map((s) => lowOf(S, ['foot' + s, 'toes' + s]))));
     ok(drift <= 0.5 && lift <= 1.0, `qg-dragon L${l}: feet planted along the loop (drift ${drift.toFixed(2)} cm <= 0.5, sole lift ${lift.toFixed(2)} cm <= 1.0)`);
   }
+
+  // 2026-12-13 revolved-chair: arms clear of the torso, feet planted, knees bent and together, elbow hooked outside the thigh at L1/L2, twist and depth grow per level
+  {
+    const FOOTS = ['footR', 'toesR', 'footL', 'toesL'];
+    const rc = [0, 1, 2].map((l) => solved('revolved-chair', l)), rf = [0, 1, 2].map((l) => fr('revolved-chair', l));
+    for (const l of [0, 1, 2]) {
+      const ip = interpen(rc[l].J).filter((x) => x.depth > 1);
+      ok(ip.length === 0, `revolved-chair L${l}: no limb/torso overlap deeper than 1 cm${ip.length ? ' ' + ip.map((x) => x.pair + '-' + x.depth).join(',') : ''}`);
+      const c = contacts(rc[l]);
+      ok(c.footR && c.footL, `revolved-chair L${l}: both feet on the floor (lowest foot point ${Math.min(...rc[l].prims.filter((q) => FOOTS.includes(q.id)).map((q) => primBox(q).lo)).toFixed(2)} cm)`);
+      const J = rc[l].J, kneeAng = 180 - rf[l].kneeR[2];
+      ok(rf[l].kneeR[2] >= 40 && Math.abs(J.kneeR[2] - J.kneeL[2]) <= 20, `revolved-chair L${l}: knees bent (${rf[l].kneeR[2]} deg flexion) and together (knee gap ${Math.abs(J.kneeR[2] - J.kneeL[2]).toFixed(1)} cm <= 20)`);
+    }
+    const hook = [0, 1, 2].map((l) => rc[l].J.elbowL[2] - rc[l].J.kneeR[2]);
+    ok(hook[1] >= 5 && hook[2] >= 9 && hook[2] > hook[0] + 3, `revolved-chair: elbow hooks outside the opposite thigh at L1 and L2 (elbow-knee z ${f1(hook)} cm; >= 5 / 9)`);
+    const depthY = [0, 1, 2].map((l) => rc[l].J.pelvis[1]), twist = [0, 1, 2].map((l) => rf[l].spine3[1]);
+    ok(depthY[1] < depthY[0] - 8 && depthY[2] < depthY[1] - 8, `revolved-chair: chair gets deeper per level (pelvis height ${f1(depthY)} cm)`);
+    ok(twist[1] < twist[0] - 4 && twist[2] < twist[1] - 2 && rc.every((S) => Math.abs(S.J.shoulderL[0] - S.J.shoulderR[0]) >= 15), `revolved-chair: twist visible and grows per level (spine3 yaw ${f1(twist)}, shoulder line x-spread >= 15 cm)`);
+    ok(rms(rc[1].J, rc[2].J) >= 6 && rms(rc[0].J, rc[1].J) >= 8, `revolved-chair: levels distinct (${rms(rc[0].J, rc[1].J).toFixed(1)}, ${rms(rc[1].J, rc[2].J).toFixed(1)})`);
+  }
+
+  // 2026-12-13 prayer hands at L2 (mountain, easy-seat): elbows out to the sides (they sat behind the spine), forearms clear of the torso, palms still together at the sternum
+  for (const id of ['mountain', 'easy-seat']) {
+    const S = solved(id, 2), J = S.J, ip = interpen(J).filter((x) => x.depth > 1);
+    ok(ip.length === 0, `${id} L2: prayer forearms clear of the torso (no overlap deeper than 1 cm)${ip.length ? ' ' + ip.map((x) => x.pair + '-' + x.depth).join(',') : ''}`);
+    ok(Math.abs(J.elbowR[2]) >= 15 && Math.abs(J.elbowL[2]) >= 15 && J.elbowR[0] > J.spine3[0] - 6, `${id} L2: elbows flare out to the sides (z ${J.elbowR[2].toFixed(1)}, ${J.elbowL[2].toFixed(1)}; x ${J.elbowR[0].toFixed(1)} vs spine ${J.spine3[0].toFixed(1)})`);
+    ok(Math.hypot(...[0, 1, 2].map((a) => J.fingersR[a] - J.fingersL[a])) <= 6 && J.fingersR[1] > J.spine3[1] - 12, `${id} L2: palms together at the sternum (finger gap ${Math.hypot(...[0, 1, 2].map((a) => J.fingersR[a] - J.fingersL[a])).toFixed(1)} cm)`);
+  }
 }
