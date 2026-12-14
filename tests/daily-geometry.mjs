@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { POSES } from '../data/poses.js';
 import { poseFrames } from '../js/figure.js';
-import { solve, primBox, splineFrames } from '../js/rig.js';
+import { solve, primBox, splineFrames, app } from '../js/rig.js';
 import { interpen, contacts } from '../tools/audit-figures.mjs';
 
 export default function dailyGeometry(ok) {
@@ -290,5 +290,41 @@ export default function dailyGeometry(ok) {
     ok(ip.length === 0, `${id} L2: prayer forearms clear of the torso (no overlap deeper than 1 cm)${ip.length ? ' ' + ip.map((x) => x.pair + '-' + x.depth).join(',') : ''}`);
     ok(Math.abs(J.elbowR[2]) >= 15 && Math.abs(J.elbowL[2]) >= 15 && J.elbowR[0] > J.spine3[0] - 6, `${id} L2: elbows flare out to the sides (z ${J.elbowR[2].toFixed(1)}, ${J.elbowL[2].toFixed(1)}; x ${J.elbowR[0].toFixed(1)} vs spine ${J.spine3[0].toFixed(1)})`);
     ok(Math.hypot(...[0, 1, 2].map((a) => J.fingersR[a] - J.fingersL[a])) <= 6 && J.fingersR[1] > J.spine3[1] - 12, `${id} L2: palms together at the sternum (finger gap ${Math.hypot(...[0, 1, 2].map((a) => J.fingersR[a] - J.fingersL[a])).toFixed(1)} cm)`);
+  }
+
+  // 2026-12-14 seated-twist L1/L2: the planted bent-leg foot is OUTSIDE the straight thigh, no leg/leg or arm/leg overlap over 1 cm, back hand planted, arm hugs the knee
+  {
+    const segD = (p1, q1, p2, q2) => { // closest distance between two segments
+      const sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const d1 = sb(q1, p1), d2 = sb(q2, p2), r = sb(p1, p2), a = dt(d1, d1), e = dt(d2, d2), f = dt(d2, r), c = dt(d1, r), b = dt(d1, d2), den = a * e - b * b;
+      let s = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0, t = (b * s + f) / (e || 1);
+      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / (a || 1))); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / (a || 1))); }
+      return Math.hypot(...[0, 1, 2].map((i) => (p1[i] + d1[i] * s) - (p2[i] + d2[i] * t)));
+    };
+    const low = (S, ids) => Math.min(...S.prims.filter((q) => ids.includes(q.id)).map((q) => primBox(q).lo));
+    for (const l of [1, 2]) {
+      const S = solved('seated-twist', l), J = S.J;
+      const ip = interpen(J).filter((x) => x.depth > 1);
+      ok(ip.length === 0, `seated-twist L${l}: no limb overlap deeper than 1 cm${ip.length ? ' ' + ip.map((x) => x.pair + '-' + x.depth).join(',') : ''}`);
+      const dFoot = segD(J.ankleL, J.ankleL, J.hipR, J.kneeR), dAxes = segD(J.kneeL, J.ankleL, J.hipR, J.kneeR);
+      ok(dFoot >= 14 && J.ankleL[2] > J.hipR[2] + 10 && dAxes >= 10, `seated-twist L${l}: bent foot planted outside the straight thigh (foot-thigh axis ${dFoot.toFixed(1)} cm >= 14, shank-thigh axes ${dAxes.toFixed(1)} cm >= 10; was 0.6)`);
+      ok(low(S, ['footL', 'toesL']) <= 1 && low(S, ['palmL', 'fingL', 'thumbL']) <= 1, `seated-twist L${l}: bent foot and back hand on the floor (${low(S, ['footL', 'toesL']).toFixed(2)}, ${low(S, ['palmL', 'fingL', 'thumbL']).toFixed(2)} cm)`);
+      ok(J.kneeL[1] >= 35 && J.pelvis[1] < 14, `seated-twist L${l}: raised knee ${J.kneeL[1].toFixed(1)} cm up, sit bones down (pelvis ${J.pelvis[1].toFixed(1)})`);
+      ok(Math.hypot(...[0, 1, 2].map((a) => J.wristR[a] - J.kneeL[a])) <= 12, `seated-twist L${l}: right hand at the knee, hugging it (${Math.hypot(...[0, 1, 2].map((a) => J.wristR[a] - J.kneeL[a])).toFixed(1)} cm <= 12)`);
+    }
+  }
+
+  // 2026-12-14 revolved-chair: L0 chair deeper (pelvis about 85 cm, was 91.9), head continues the spine (ears level, crown near vertical, face to the chest's facing direction)
+  {
+    const rc = [0, 1, 2].map((l) => solved('revolved-chair', l));
+    ok(rc[0].J.pelvis[1] <= 86, `revolved-chair L0: deeper chair (pelvis height ${rc[0].J.pelvis[1].toFixed(1)} cm <= 86, was 91.9)`);
+    const dg = (r) => r * 180 / Math.PI;
+    for (const l of [0, 1, 2]) {
+      const S = rc[l], J = S.J, F = S.head.F, ear = app(F, [0, 0, 1]), up = app(F, [0, 1, 0]), fw = app(F, [1, 0, 0]);
+      const roll = dg(Math.asin(ear[1])), tilt = dg(Math.acos(Math.min(1, up[1])));
+      const sh = [J.shoulderL[0] - J.shoulderR[0], J.shoulderL[2] - J.shoulderR[2]], yawC = dg(Math.atan2(sh[0], -sh[1])), yawH = dg(Math.atan2(fw[2], fw[0]));
+      const dy = ((yawH - yawC + 540) % 360) - 180;
+      ok(Math.abs(roll) <= 5 && tilt <= 12 && Math.abs(dy) <= 12, `revolved-chair L${l}: head continues the twist, no sideways tilt (ear roll ${roll.toFixed(1)} deg <= 5, crown ${tilt.toFixed(1)} deg from vertical <= 12, face vs chest yaw ${dy.toFixed(1)} deg <= 12)`);
+    }
   }
 }
