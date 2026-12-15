@@ -12,8 +12,10 @@ import { transcriptFor } from './transcript.js';
 import { music, MOODS, normMood } from './music.js';
 import { shouldWaitForSide } from './sideswitch.js';
 import { isSavasana } from './health.js';
-// a narration clip still playing when the hold ends is finished (up to this many seconds left), then 'next + name' follows; short holds (3 breaths) plus cold clip loads overrun the plan by a few seconds
-const END_GRACE = 6;
+// a narration clip that has STARTED playing when the hold ends is always finished (never cut mid-sentence), then 'next + name' follows; short holds plus cold clip loads
+// (1-3 s per clip on a phone) push the last clip of a pose past the end of the hold. 25 s is longer than every clip (longest 20.8 s); clips not yet started are dropped.
+// (2026-12-15: 6 s was too small, a slow load left 6+ s of a modification clip at the hold end and it was cut.)
+const END_GRACE = 25;
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -380,8 +382,8 @@ export class Player {
         const same = n.pose.id === s.pose.id;
         if (same) this.announced = this.idx + 1;
         if (lvl === 'off') { /* silent */ }
-        else if (isSavasana(s.pose.id)) this.nar.say(['common.savasana_end'], { flush: true });
-        else if (same) this.nar.say(['common.switch_sides'], { flush: true });
+        else if (isSavasana(s.pose.id)) this.nar.say(['common.savasana_end'], { flush: true, grace: END_GRACE });
+        else if (same) this.nar.say(['common.switch_sides'], { flush: true, grace: END_GRACE });
         else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true, grace: END_GRACE });
       }
     } else if (this.remain <= 0) {
@@ -393,7 +395,7 @@ export class Player {
   // manual side switch: hold ends, the player waits for a tap on a real button (focus moves to it, announced via aria-live)
   waitForSide() {
     this.phase = 'waitside'; this.remain = 0; this.beep(520, 0.12);
-    if (this.level !== 'off') this.nar.say(['common.switch_sides'], { flush: true });
+    if (this.level !== 'off') this.nar.say(['common.switch_sides'], { flush: true, grace: END_GRACE });
     this.btnReady.hidden = false;
     this.elReadyLive.textContent = this.T('readySideSr');
     this.showBar();
@@ -445,7 +447,7 @@ export class Player {
   finish() {
     if (this.done) return; this.done = true;
     clearInterval(this.timer); this.anim.destroy(); clearTimeout(this.hideT); music.stop(); this.exitFs(); this.unbind();
-    if (this.level !== 'off' && !this.closed) this.nar.say(['common.finish', () => this.nar.release()], { flush: true }); else this.nar.release();
+    if (this.level !== 'off' && !this.closed) this.nar.say(['common.finish', () => this.nar.release()], { flush: true, grace: END_GRACE }); else this.nar.release();
     const actual = this.actualSec;
     store.addHistory(this.plan.name, actual, this.totalAll);
     const counted = countsForStreak(actual, this.totalAll);

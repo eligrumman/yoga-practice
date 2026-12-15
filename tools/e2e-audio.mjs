@@ -28,6 +28,7 @@ const OUT = arg('--out', join(HERE, '..', 'review', 'e2e-audio-' + new Date().to
 const PLAN = arg('--plan', 'starter-day-1');
 const ENGINES = arg('--engines', 'webkit-iphone,chromium-pixel,chromium-desktop').split(',');
 const VIDEO = args.includes('--video');
+const AUDIO_DELAY = +arg('--audio-delay', 0); // ms added to every audio/*.mp3 response: emulates a slow phone connection (2026-12-15: reproduces the cut-clip flake on demand)
 const STRICT = args.includes('--strict-gesture'); // emulate the iOS rule: an element may start playing only inside a user-gesture window, or once it was unlocked by one
 
 function loadPlaywright() {
@@ -113,6 +114,7 @@ async function runEngine(name) {
   const ctx = await browser.newContext(ctxOpts);
   if (STRICT) await ctx.addInitScript(() => { window.__STRICT_GESTURE = true; });
   await ctx.addInitScript(INIT);
+  if (AUDIO_DELAY > 0) await ctx.route(/\/audio\/he\/.*\.mp3/, async (route) => { await new Promise((r) => setTimeout(r, AUDIO_DELAY)); await route.continue(); });
   const page = await ctx.newPage();
   const lines = []; const T0 = Date.now();
   const log = (s) => { const l = `[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s] ${s}`; lines.push(l); };
@@ -193,7 +195,14 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
     else if (!c.played) failures.push(`#${i + 1} ${c.id}: never reached 'playing'${c.rejected ? ` (play() REJECTED: ${c.rejected})` : ''}${c.error ? ` (media error ${c.error})` : ''}`);
     else if (!c.ended && !(c.dur && c.maxCt >= c.dur - 0.3)) failures.push(`#${i + 1} ${c.id}: playing but never ended (currentTime ${c.maxCt}/${c.dur})`);
   });
-  const rej = ev.filter((e) => e.type === 'play-REJECTED'); if (rej.length) failures.push(`${rej.length} play() rejection(s): ${[...new Set(rej.map((r) => r.err))].join(' | ')}`);
+  // 2026-12-15: a clip that was still LOADING (play() pending) when the hold ended is dropped by the player's flush (src change -> AbortError). The user never heard
+  // a word of it, so it is not a defect (the old harness failed on it: "play() rejection" and 20 of 22 clips played). It is reported as `dropped`, not as a failure.
+  // Real cuts (a clip that reached `playing` and was paused/replaced before `ended`) are still caught below. An intro / pose-1 clip that is dropped still fails (never reached playing).
+  const allRej = ev.filter((e) => e.type === 'play-REJECTED');
+  const isDrop = (e) => /AbortError/.test(e.err || '') && ev.some((x) => x.el === e.el && x.t >= e.t && x.t - e.t < 600 && x.src && x.src !== e.src && x.src !== 'data:silence' && x.src !== 'data:bed');
+  const dropped = allRej.filter(isDrop); const rej = allRej.filter((e) => !isDrop(e));
+  if (dropped.length) lines.push(`info: ${dropped.length} clip(s) dropped while still loading when the hold ended (never audible): ${dropped.map((e) => e.src.replace(/^audio\/he\//, '') + '@' + e.t + 'ms').join(', ')}`);
+  if (rej.length) failures.push(`${rej.length} play() rejection(s): ${[...new Set(rej.map((r) => r.err))].join(' | ')}`);
   const errs = ev.filter((e) => ['error', 'page-error', 'unhandled-rejection'].includes(e.type)); if (errs.length) failures.push(`${errs.length} media/page error(s): ${errs.slice(0, 3).map((e) => `${e.type} ${e.src || ''} ${e.msg || e.code || ''}`).join(' | ')}`);
   // stall: a clip that ended but whose successor started more than pause+4 s later (max pause in the intro is 8 s)
   // Per play INSTANCE on the clip element (ids repeat: common.next plays once per transition, and play() events carry the previous src, so pairing by id is wrong).
@@ -223,7 +232,7 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
   const stream = { bedStartMs: bedStart?.t ?? null, bedBreaks: bedBreaks.length, bedPausedSamples, bedSamples: bedSamples.length, clipsStartedInsideBed: clips.filter((c) => c.tStart != null && bedStart && c.tStart >= bedStart.t).length, clipsTotalPlayed: clips.filter((c) => c.tStart != null).length };
   const resumeShown = samples.some((s) => s.resume);
   const lastSample = samples[samples.length - 1] || {};
-  const out = { engine: name + (STRICT ? ' [strict-gesture emulation]' : ''), ua: data.ua, requested: clips.length, expectedFirst: want.length, playedOk: clips.filter((c) => c.played && c.ended).length, mp3Requested: clips.filter((c) => c.via === 'mp3').length, ttsFallback: clips.filter((c) => c.via !== 'mp3').length, rejections: rej.length, mediaErrors: errs.length, gaps, stream, resumeAffordanceShown: resumeShown, lastPoseName: lastSample.name, failures, pass: failures.length === 0, clips };
+  const out = { engine: name + (STRICT ? ' [strict-gesture emulation]' : ''), ua: data.ua, requested: clips.length, expectedFirst: want.length, playedOk: clips.filter((c) => c.played && c.ended).length, mp3Requested: clips.filter((c) => c.via === 'mp3').length, ttsFallback: clips.filter((c) => c.via !== 'mp3').length, rejections: rej.length, dropped: dropped.length, mediaErrors: errs.length, gaps, stream, resumeAffordanceShown: resumeShown, lastPoseName: lastSample.name, failures, pass: failures.length === 0, clips };
   writeFileSync(join(dir, 'events.json'), JSON.stringify(data.ev, null, 1));
   writeFileSync(join(dir, 'samples.json'), JSON.stringify(samples, null, 1));
   const txt = [

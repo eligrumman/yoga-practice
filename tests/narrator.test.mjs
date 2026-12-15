@@ -25,7 +25,7 @@ class FakeAudio {
     if (b === 'abort-always') return Promise.reject(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
     if (b === 'slow-load') return new Promise((_, rej) => { this._pend = rej; });   // play() pending while the file loads; rejects AbortError when src changes (WebKit)
     this.paused = false;
-    if (b === 'near-end' || b === 'mid') { this.duration = 3; this.currentTime = b === 'near-end' ? 2.4 : 0.5; (FAKE_STARTED ||= []).push(id); setTimeout(() => { this.onplaying?.(); }, 1); setTimeout(() => { if (this._src.includes(id)) { this.paused = true; this.ended = true; (FAKE_ENDED ||= []).push(id); this.onpause?.(); this.onended?.(); } }, 120); return Promise.resolve(); }
+    if (b === 'near-end' || b === 'mid' || b === 'long') { this.duration = b === 'long' ? 10 : 3; this.currentTime = b === 'near-end' ? 2.4 : b === 'long' ? 2 : 0.5; (FAKE_STARTED ||= []).push(id); setTimeout(() => { this.onplaying?.(); }, 1); setTimeout(() => { if (this._src.includes(id)) { this.paused = true; this.ended = true; (FAKE_ENDED ||= []).push(id); this.onpause?.(); this.onended?.(); } }, 120); return Promise.resolve(); }
     setTimeout(() => { this.onplaying?.(); }, 1);
     setTimeout(() => { this.paused = true; this.ended = true; this.onpause?.(); this.onended?.(); }, 6);
     return Promise.resolve();
@@ -173,7 +173,20 @@ async function body(ok) {
     ok(FAKE_ENDED.includes('session.intro.arrive') && n.spoken.at(-1).id === 'session.intro.breath', 'narrator: grace 6 lets a clip with 2.5 s left finish before the next announcement');
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../js/player.js', import.meta.url), 'utf8');
-    ok(/const END_GRACE = 6;/.test(src) && /grace: END_GRACE/.test(src), 'player: end-of-hold announcement uses END_GRACE (6 s)');
+    ok(/const END_GRACE = 25;/.test(src) && /grace: END_GRACE/.test(src), 'player: end-of-hold announcement uses END_GRACE (25 s, longer than any clip)');
+    const endHold = src.slice(src.indexOf("if (this.remain <= 0) {"), src.indexOf('waitForSide() {') + 400);
+    ok(!/common\.(savasana_end|switch_sides)'\], \{ flush: true \}/.test(endHold) && !/common\.next[^\n]*\{ flush: true \}/.test(endHold), 'player: every end-of-hold flush (next, switch sides, savasana end) passes grace');
+    // 11c. 2026-12-15 cow case: a modification clip with 8 s left at the hold end is finished (old END_GRACE 6 cut it)
+    const m = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.arrive'] = 'long'; FAKE_STARTED = []; FAKE_ENDED = [];
+    m.say(['session.intro.arrive']); await sleep(40);
+    m.say(['session.intro.breath'], { flush: true, grace: 25 });
+    await until(() => m.spoken.length === 2 && !m.busy && !m.queue.length, 3000); await sleep(200);
+    ok(FAKE_ENDED.includes('session.intro.arrive') && m.spoken.at(-1).id === 'session.intro.breath', 'narrator: a clip with 8 s left at the end of the hold (END_GRACE 25) is finished, then the next announcement plays');
+    const m6 = mk(); for (const k of Object.keys(behaviour)) delete behaviour[k]; behaviour['session.intro.arrive'] = 'long'; FAKE_STARTED = []; FAKE_ENDED = [];
+    m6.say(['session.intro.arrive']); await sleep(40);
+    m6.say(['session.intro.breath'], { flush: true, grace: 6 });
+    await until(() => m6.spoken.length === 2 && !m6.busy && !m6.queue.length, 3000); await sleep(200);
+    ok(!FAKE_ENDED.includes('session.intro.arrive'), 'narrator: (regression witness) grace 6 would have cut the same 8 s-left clip');
   }
   // the player must not flush the end-of-transition announcement ("next" + pose name) when the pose starts on its own
   {
