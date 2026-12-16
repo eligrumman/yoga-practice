@@ -327,4 +327,16 @@ export default function dailyGeometry(ok) {
       ok(Math.abs(roll) <= 5 && tilt <= 12 && Math.abs(dy) <= 12, `revolved-chair L${l}: head continues the twist, no sideways tilt (ear roll ${roll.toFixed(1)} deg <= 5, crown ${tilt.toFixed(1)} deg from vertical <= 12, face vs chest yaw ${dy.toFixed(1)} deg <= 12)`);
     }
   }
+
+  // 2026-12-16 mountain: L0 text "soft knees" must show (knees visibly bent forward), L1 "tall, steady" stays straight; feet planted at all levels
+  {
+    const mt = [0, 1, 2].map((l) => solved('mountain', l));
+    const kneeFwd = (S) => S.J.kneeR[0] - (S.J.hipR[0] + S.J.ankleR[0]) / 2; // knee ahead of the hip-ankle line (cm)
+    const kf = mt.map(kneeFwd);
+    ok(kf[0] >= 5 && Math.abs(kf[1]) <= 2, `mountain: L0 soft knees show (knee ${kf[0].toFixed(1)} cm ahead of the hip-ankle line >= 5), L1 straight (${kf[1].toFixed(1)})`);
+    ok(mt[1].J.pelvis[1] - mt[0].J.pelvis[1] >= 1.5, `mountain: L0 pelvis lower than L1 (${mt[0].J.pelvis[1].toFixed(1)} vs ${mt[1].J.pelvis[1].toFixed(1)} cm)`);
+    for (const l of [0, 1]) { const c = contacts(mt[l]); ok(c.footR && c.footL, `mountain L${l}: both feet on the floor`); }
+    const d01 = rms(mt[0].J, mt[1].J); ok(d01 >= 3.5, `mountain: L0 vs L1 distinct (${d01.toFixed(1)} >= 3.5, was 2.0)`);
+    ok(interpen(mt[0].J).filter((x) => x.depth > 1).length === 0, 'mountain L0: no limb overlap');
+  }
 }

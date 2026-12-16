@@ -187,6 +187,12 @@ async function body(ok) {
     m6.say(['session.intro.breath'], { flush: true, grace: 6 });
     await until(() => m6.spoken.length === 2 && !m6.busy && !m6.queue.length, 3000); await sleep(200);
     ok(!FAKE_ENDED.includes('session.intro.arrive'), 'narrator: (regression witness) grace 6 would have cut the same 8 s-left clip');
+    // 11d. 2026-12-16: pose B must not start (figure, name, timer) while pose A's clip that END_GRACE let finish is still speaking
+    const { shouldHoldTransition, TRANS_WAIT_MAX } = await import('../js/sideswitch.js');
+    ok(shouldHoldTransition({ busy: true, paused: false, waited: 0 }) && shouldHoldTransition({ busy: true, paused: false, waited: TRANS_WAIT_MAX - 0.5 }), 'player: transition end waits while the narrator is busy');
+    ok(!shouldHoldTransition({ busy: false, paused: false, waited: 0 }) && !shouldHoldTransition({ busy: true, paused: true, waited: 0 }) && !shouldHoldTransition({ busy: true, paused: false, waited: TRANS_WAIT_MAX }), 'player: transition end does not wait when idle, paused, or after the cap');
+    ok(TRANS_WAIT_MAX >= 20.9 - 5 && TRANS_WAIT_MAX <= 30, 'player: wait cap covers the longest clip minus the transition');
+    ok(/shouldHoldTransition\(\{ busy: this\.nar\.busy/.test(src) && /this\.transWait = 0/.test(src), 'player: tick holds the transition end via shouldHoldTransition and resets the counter');
   }
   // the player must not flush the end-of-transition announcement ("next" + pose name) when the pose starts on its own
   {

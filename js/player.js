@@ -10,7 +10,7 @@ import { segText } from '../data/narration.js';
 import { LEVEL_LABELS } from '../data/poses.js';
 import { transcriptFor } from './transcript.js';
 import { music, MOODS, normMood } from './music.js';
-import { shouldWaitForSide } from './sideswitch.js';
+import { shouldWaitForSide, shouldHoldTransition } from './sideswitch.js';
 import { isSavasana } from './health.js';
 // a narration clip that has STARTED playing when the hold ends is always finished (never cut mid-sentence), then 'next + name' follows; short holds plus cold clip loads
 // (1-3 s per clip on a phone) push the last clip of a pose past the end of the hold. 25 s is longer than every clip (longest 20.8 s); clips not yet started are dropped.
@@ -377,7 +377,7 @@ export class Player {
       if (this.remain <= 0) {
         if (this.idx >= this.list.length - 1) return this.finish();
         if (shouldWaitForSide(this.st.manualSide, s, this.list[this.idx + 1])) return this.waitForSide();
-        this.phase = 'trans'; this.remain = this.trans; this.beep(520, 0.12);
+        this.phase = 'trans'; this.remain = this.trans; this.transWait = 0; this.beep(520, 0.12);
         const n = this.list[this.idx + 1];
         const same = n.pose.id === s.pose.id;
         if (same) this.announced = this.idx + 1;
@@ -387,6 +387,8 @@ export class Player {
         else if (lvl !== 'name') this.nar.say(['common.next', `pose.${n.pose.id}.name`], { flush: true, grace: END_GRACE });
       }
     } else if (this.remain <= 0) {
+      // the transition is over but a clip is still playing (END_GRACE let it finish): pose B waits, the timer shows 0, the plan clock stands still
+      if (shouldHoldTransition({ busy: this.nar.busy, paused: this.nar.paused, waited: this.transWait || 0 })) { this.transWait = (this.transWait || 0) + dt; this.elapsedAll -= dt; this.remain = 0; this.updateUI(); return; }
       this.beginSlot(this.idx + 1, false, true);
     }
     this.updateUI();
