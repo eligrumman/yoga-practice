@@ -14,7 +14,13 @@ $AB eval "localStorage.setItem('hyf.healthSeen', 'true'); localStorage.setItem('
 $AB open "$BASE$X#/player/smoke" >/dev/null
 $AB reload >/dev/null; sleep 2
 $AB errors --clear >/dev/null 2>&1
-PNAME=$($AB eval "document.querySelector('.p-name')?.textContent || ''" | tr -d '"')
+# poll up to 12 s for the pose name: right after a deploy the cache is cold and a fixed 2 s sleep raced the first render (2026-12-19)
+PNAME=""
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  PNAME=$($AB eval "document.querySelector('.p-name')?.textContent || ''" | tr -d '"')
+  [ -n "$PNAME" ] && break
+  sleep 1
+done
 [ -n "$PNAME" ] || fail "player did not render a pose name"
 # controls bar must be inside the viewport even after the old 4 s auto-hide window (it is pinned by default)
 sleep 5

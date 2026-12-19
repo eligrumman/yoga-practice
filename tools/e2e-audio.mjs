@@ -232,7 +232,7 @@ function analyse(name, dir, data, samples, exp, lines, tPlayOff) {
   const stream = { bedStartMs: bedStart?.t ?? null, bedBreaks: bedBreaks.length, bedPausedSamples, bedSamples: bedSamples.length, clipsStartedInsideBed: clips.filter((c) => c.tStart != null && bedStart && c.tStart >= bedStart.t).length, clipsTotalPlayed: clips.filter((c) => c.tStart != null).length };
   const resumeShown = samples.some((s) => s.resume);
   const lastSample = samples[samples.length - 1] || {};
-  const out = { engine: name + (STRICT ? ' [strict-gesture emulation]' : ''), ua: data.ua, requested: clips.length, expectedFirst: want.length, playedOk: clips.filter((c) => c.played && c.ended).length, mp3Requested: clips.filter((c) => c.via === 'mp3').length, ttsFallback: clips.filter((c) => c.via !== 'mp3').length, rejections: rej.length, dropped: dropped.length, mediaErrors: errs.length, gaps, stream, resumeAffordanceShown: resumeShown, lastPoseName: lastSample.name, failures, pass: failures.length === 0, clips };
+  const out = { engine: name + (STRICT ? ' [strict-gesture emulation]' : ''), ua: data.ua, requested: clips.length, expectedFirst: want.length, playedOk: clips.filter((c) => c.played && c.ended).length, timerCut: (() => { const l = clips.at(-1); return l && l.played && !l.ended ? 1 : 0; })(), mp3Requested: clips.filter((c) => c.via === 'mp3').length, ttsFallback: clips.filter((c) => c.via !== 'mp3').length, rejections: rej.length, dropped: dropped.length, mediaErrors: errs.length, gaps, stream, resumeAffordanceShown: resumeShown, lastPoseName: lastSample.name, failures, pass: failures.length === 0, clips };
   writeFileSync(join(dir, 'events.json'), JSON.stringify(data.ev, null, 1));
   writeFileSync(join(dir, 'samples.json'), JSON.stringify(samples, null, 1));
   const txt = [
@@ -343,7 +343,7 @@ for (const e of ENGINES) {
   try { results.push(await runEngine(e)); } catch (err) { results.push({ engine: e, pass: false, failures: [`harness error: ${err.message}`], requested: 0, expectedFirst: 0, playedOk: 0, mp3Requested: 0, ttsFallback: 0, rejections: 0, mediaErrors: 0, gaps: [] }); }
   const r = results[results.length - 1];
   if (r.stream) console.log('   stream ' + JSON.stringify(r.stream));
-  console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.engine}: requested ${r.requested}, expected-first ${r.expectedFirst}, played+ended ${r.playedOk}, tts/caption fallback ${r.ttsFallback}, rejections ${r.rejections}, errors ${r.mediaErrors}`);
+  console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.engine}: requested ${r.requested}, expected-first ${r.expectedFirst}, played+ended ${r.playedOk}${r.timerCut ? ' (+1 last clip still playing when the --seconds window closed: started, not a drop)' : ''}, tts/caption fallback ${r.ttsFallback}, rejections ${r.rejections}, errors ${r.mediaErrors}`);
   for (const f of r.failures) console.log('   - ' + f);
 }
 const md = ['| engine | expected (intro + pose 1) | requested | played+ended | tts fallback | play() rejected | media errors | max gap s | tap-to-resume shown | result |', '|---|---|---|---|---|---|---|---|---|---|',
