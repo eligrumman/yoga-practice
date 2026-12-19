@@ -70,6 +70,10 @@ for (const [lang, dir] of [['he', 'rtl'], ['ru', 'ltr'], ['en', 'ltr']]) {
   await page.tap('[data-act=more]'); await page.waitForTimeout(200);
   check(await P(() => !document.querySelector('.p-sheet').hidden), T + 'More opens the sheet');
   check(await P(() => !!document.querySelector('.p-sheet [data-act=exit-sheet]') && !!document.querySelector('.p-sheet .view-toggle') && !!document.querySelector('.p-sheet [data-set=barAuto]') && !!document.querySelector('.p-sheet select')), T + 'sheet holds exit, 2D/3D, auto-hide, voice/level settings');
+  const pl = await P(() => { const b = [...document.querySelectorAll('.p-sheet .sheet-acts button')].find((x) => x.querySelector('bdi')); if (!b) return null; const bd = b.querySelector('bdi').getBoundingClientRect(), r = b.getBoundingClientRect(); const w = document.createRange(); w.selectNodeContents(b.lastChild); const t = w.getBoundingClientRect(); return { txt: b.textContent.trim(), bdi: bd.left, tail: t.left, w: r.width, l: r.left, r: r.right, vw: innerWidth, bdiTxt: b.querySelector('bdi').textContent, bdiDir: b.querySelector('bdi').getAttribute('dir') }; });
+  check(pl && pl.bdiTxt === '+10' && pl.bdiDir === 'ltr', T + `+10 button wraps "+10" in <bdi dir=ltr> (${pl && pl.txt})`);
+  check(pl && pl.l >= 0 && pl.r <= pl.vw, T + '+10 button inside the viewport');
+  check(pl && (dir === 'rtl' ? pl.bdi > pl.tail : pl.bdi < pl.tail), T + `+10 sits ${dir === 'rtl' ? 'right' : 'left'} of its unit word (sign stays with the digits)`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(100);
   check(await P(() => document.querySelector('.p-sheet').hidden), T + 'Escape closes the sheet');
   check(await P(() => !!document.querySelector('.fs-exit') && document.querySelector('.fs-exit').getBoundingClientRect().height >= 44), T + 'labelled exit button stays in the header');
