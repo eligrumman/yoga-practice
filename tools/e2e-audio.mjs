@@ -32,7 +32,7 @@ const AUDIO_DELAY = +arg('--audio-delay', 0); // ms added to every audio/*.mp3 r
 const STRICT = args.includes('--strict-gesture'); // emulate the iOS rule: an element may start playing only inside a user-gesture window, or once it was unlocked by one
 
 function loadPlaywright() {
-  const cands = [process.env.PLAYWRIGHT_DIR, 'playwright', '/Users/user/Laor/.ds-sync/node_modules/playwright'].filter(Boolean);
+  const cands = [process.env.PLAYWRIGHT_DIR, 'playwright', `${process.env.HOME}/Laor/.ds-sync/node_modules/playwright`].filter(Boolean);
   for (const c of cands) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } }
   throw new Error('playwright not found: npm i playwright, or set PLAYWRIGHT_DIR');
 }

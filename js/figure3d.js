@@ -4,7 +4,7 @@
 import { solve, FACE, blockBox } from './rig.js';
 import { inkOn, inkSoftId, inkEdgeId, inkTwinK } from './inkstyle.js';
 
-export const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+export const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 
 let threeP = null;
 export function loadThree() {

@@ -45,7 +45,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   mkdirSync(OUT, { recursive: true });
   const html = `<body style="margin:0;background:#fff"><svg xmlns="http://www.w3.org/2000/svg" width="480" height="${y0}"><rect width="480" height="${y0}" fill="#fff"/>${svg}</svg></body>`;
-  const pw = (() => { for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', '/Users/user/Laor/.ds-sync/node_modules/playwright'].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } } throw new Error('playwright not found'); })();
+  const pw = (() => { for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', `${process.env.HOME}/Laor/.ds-sync/node_modules/playwright`].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } } throw new Error('playwright not found'); })();
   const cached = () => { const b = join(homedir(), 'Library', 'Caches', 'ms-playwright'); if (!existsSync(b)) return undefined; for (const d of readdirSync(b).filter((x) => x.startsWith('chromium-')).sort().reverse()) { const p = join(b, d, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'); if (existsSync(p)) return p; } };
   let br; try { br = await pw.chromium.launch(); } catch { br = await pw.chromium.launch({ executablePath: cached() }); }
   const pg = await br.newPage({ viewport: { width: 480, height: y0 } }); await pg.setContent(html); await pg.screenshot({ path: join(OUT, 'qg-paths.png'), fullPage: true }); await br.close();

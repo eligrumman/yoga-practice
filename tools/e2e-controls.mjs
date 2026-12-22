@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..');
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
 let URL_ = arg('--url', '');
-const pw = (() => { for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', '/Users/user/Laor/.ds-sync/node_modules/playwright'].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } } throw new Error('playwright not found: set PLAYWRIGHT_DIR'); })();
+const pw = (() => { for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', `${process.env.HOME}/Laor/.ds-sync/node_modules/playwright`].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } } throw new Error('playwright not found: set PLAYWRIGHT_DIR'); })();
 const cached = (prefix, rel) => { const base = join(homedir(), 'Library', 'Caches', 'ms-playwright'); if (!existsSync(base)) return undefined; for (const d of readdirSync(base).filter((x) => x.startsWith(prefix)).sort().reverse()) { const p = join(base, d, rel); if (existsSync(p)) return p; } };
 const launch = async () => { try { return await pw.webkit.launch(); } catch (e) { const exe = cached('webkit_mac', 'pw_run.sh'); if (!exe) throw e; return await pw.webkit.launch({ executablePath: exe }); } };
 let server = null;
