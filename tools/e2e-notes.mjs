@@ -16,7 +16,7 @@ const SHOTS = arg('--shots', '');
 let URL_ = arg('--url', '');
 
 function loadPlaywright() {
-  for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', '/Users/user/Laor/.ds-sync/node_modules/playwright'].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } }
+  for (const c of [process.env.PLAYWRIGHT_DIR, 'playwright', `${process.env.HOME}/Laor/.ds-sync/node_modules/playwright`].filter(Boolean)) { try { return createRequire(import.meta.url)(c); } catch { /* next */ } }
   throw new Error('playwright not found: set PLAYWRIGHT_DIR');
 }
 const pw = loadPlaywright();

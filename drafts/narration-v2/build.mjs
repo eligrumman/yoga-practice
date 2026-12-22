@@ -1,7 +1,7 @@
 import HE from './poses.he.js';
 import fs from 'fs';
 import { INTRO, CLOSE, INTRO_VARIANTS, CLOSE_VARIANTS } from './session.he.js';
-import { POSES } from '/Users/user/agents/yoga/data/poses.js';
+import { POSES } from '../../data/poses.js';
 const D = Object.fromEntries(Object.entries(HE).map(([k, v]) => [k, { he: v }]));
 const BEGINNER_EXTRA = new Set(['chair','warrior-1','warrior-2','downward-dog','supine-twist','happy-baby','seated-twist','figure-four','high-lunge']);
 const words = (t) => t.trim().split(/\s+/).length;

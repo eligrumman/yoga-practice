@@ -3,7 +3,7 @@
 # (commit + push) so GitHub Pages serves them. Stops itself when everything is generated.
 # Fail-safe: every failure is logged to tools/tts/run.log and the script exits; nothing retries in a loop.
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" # launchd has a minimal PATH; ffmpeg lives in /opt/homebrew/bin
-REPO=/Users/user/agents/yoga
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 LOG="$REPO/tools/tts/run.log"
 TRAILER='Claude-Session: https://claude.ai/code/session_01PbMySQXABWHaFV21ukrRuT'
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }

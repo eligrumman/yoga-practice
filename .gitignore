@@ -10,3 +10,4 @@ review/
 .claude/
 tools/tts/status.txt
 tools/tts/batch-debug/
+tools/tts/launchd.out

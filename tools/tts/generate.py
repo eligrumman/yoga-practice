@@ -12,7 +12,7 @@ import tailfix
 ROOT = Path(__file__).resolve().parent.parent.parent
 TTS = Path(__file__).resolve().parent
 MODEL = 'gemini-3.8-flash-lite-tts'
-KEY_ENV_FILES = [Path('/Users/user/learn_russian/russian-course-v2/.env'), ROOT / '.env']
+KEY_ENV_FILES = [Path.home() / 'learn_russian/russian-course-v2/.env', ROOT / '.env']
 VOICES = {'he': 'Vindemiatrix', 'ru': 'Achernar', 'en': 'Achernar'}
 STYLE = {
     'he': 'Calm, warm, slow yoga instructor voice. Soft and unhurried Hebrew. Read only the supplied text once, no added words.',

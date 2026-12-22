@@ -24,7 +24,7 @@ Log: `tools/tts/run.log` (no secrets). Status: `tools/tts/status.txt` (`complete
 common.* (he, ru, en) -> pose names -> intros/cues of poses used in `data/plan*.js` -> everything else. Within each tier: Hebrew, Russian, English.
 
 ## API key
-Read at runtime from env `GEMINI_API_KEY`, else from `/Users/user/learn_russian/russian-course-v2/.env`, else `<repo>/.env` (gitignored). Never committed or logged.
+Read at runtime from env `GEMINI_API_KEY`, else from `~/learn_russian/russian-course-v2/.env`, else `<repo>/.env` (gitignored). Never committed or logged.
 
 ## Model and voices
 Model `gemini-3.8-flash-lite-tts`. Style prompt: "Calm, warm, slow yoga instructor voice. Soft and unhurried <language>. Read only the supplied text once, no added words."
